@@ -1,0 +1,25 @@
+{
+  "default": "DefaultSettingsVolumeProfile.asset",
+  "looks": [
+    "bw_BrooklynGarageNight",
+    "bw_Chapter1_CarChase",
+    "bw_Chapter1_CarChaseNight",
+    "bw_Chapter1_Club",
+    "bw_Chapter1_ClubDarkReception",
+    "bw_Chapter1_ClubInterior",
+    "bw_Chapter1_Subway",
+    "bw_Chapter1_SubwayStation2",
+    "bw_Chapter1_SubwayStation2EXT",
+    "bw_DVDStoreDay",
+    "bw_DVDStoreDayNightExposure",
+    "bw_DVDStoreNight",
+    "bw_FilmsetSidemission",
+    "bw_Gulag",
+    "bw_MainMenu",
+    "bw_OfficeSidemission",
+    "bw_PrologueStage1",
+    "bw_PrologueStage2",
+    "bw_WarehouseSidemission",
+    "jw_SkyandFogSettingsProfile"
+  ]
+}

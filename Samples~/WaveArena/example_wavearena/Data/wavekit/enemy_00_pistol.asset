@@ -1,0 +1,25 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: -714369976, guid: ec6fc0a76c4a390cd077f1861c1e71ff, type: 3}
+  m_Name: enemy_00_pistol
+  m_EditorClassIdentifier: Assembly-CSharp.dll::Poolable_EnemyProperties
+  PoolableEnemy: Default Enemy
+  PoolableWeapon: Pistol
+  PoolableMeleeItem: 
+  _forceOutfit_Head: -1
+  _forceOutfit_Top: -1
+  _forceOutfit_Bottom: -1
+  _SpawnableItem: {fileID: 0}
+  _spawnBoneName: head
+  _spawnLocalPos: {x: 0, y: 0, z: 0}
+  _spawnLocalRot: {x: 0, y: 0, z: 0}
+  _SpawnWeaponModConfig: {fileID: 0}

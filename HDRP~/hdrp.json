@@ -1,0 +1,22 @@
+{
+  "default": "HDRenderPipelineAsset.asset",
+  "quality": [
+    {
+      "name": "High Fidelity",
+      "file": "HDRP High Fidelity.asset"
+    },
+    {
+      "name": "Balanced",
+      "file": "HDRP Balanced.asset"
+    },
+    {
+      "name": "Performant",
+      "file": "HDRP Performant.asset"
+    },
+    {
+      "name": "CustomSettings",
+      "file": "HDRP [Custom Graphics Settings].asset"
+    }
+  ],
+  "currentQuality": 3
+}

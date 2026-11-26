@@ -1,0 +1,23 @@
+{
+    "name": "Blackwood.ModSdk.Editor",
+    "rootNamespace": "Blackwood.ModSdk.Editor",
+    "references": [
+        "Unity.RenderPipelines.Core.Runtime",
+        "Unity.RenderPipelines.HighDefinition.Runtime",
+        "SteamAudioUnity",
+        "SteamAudioUnityEditor",
+        "Unity.AI.Navigation",
+        "Blackwood.ModSdk.Steamworks"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

@@ -1,0 +1,1589 @@
+{
+  "sdkVersion": "0.18.6",
+  "gameVersion": "0.1.0",
+  "unityVersion": "6000.5.3f1",
+  "stubSha256": "139162f96f961edf91423bdfaa2be1566f113fdbd74e49c14658b89efad09af2",
+  "builtUtc": "2026-11-26T12:05:39Z",
+  "enemyPoolTypes": [
+    "Default Enemy"
+  ],
+  "weaponNames": [
+    "Pistol",
+    "Rifle",
+    "Benelli M4",
+    "Spectre300",
+    "IroncladARC",
+    "Alaskan454",
+    "KS12",
+    "HK417",
+    "SRP3L",
+    "MCXV",
+    "Pistol Vanguard",
+    "RifleBM",
+    "Spectre300BM",
+    "Anaconda357",
+    "Anaconda357BM",
+    "MP5",
+    "MP5BM"
+  ],
+  "meleeItemNames": [
+    "Katana",
+    "Pipe"
+  ],
+  "enemyPoolInitial": [
+    12
+  ],
+  "weaponInitial": [
+    12,
+    12,
+    5,
+    3,
+    3,
+    3,
+    2,
+    2,
+    3,
+    3,
+    2,
+    8,
+    3,
+    3,
+    2,
+    2,
+    2
+  ],
+  "weaponMax": [
+    20,
+    20,
+    10,
+    10,
+    10,
+    10,
+    10,
+    10,
+    10,
+    10,
+    5,
+    15,
+    10,
+    10,
+    10,
+    10,
+    10
+  ],
+  "meleeInitial": [
+    4,
+    3
+  ],
+  "meleeMax": [
+    10,
+    10
+  ],
+  "gamePrefabs": [
+    {
+      "id": "Destructible Environment Collection/Concrete/Construction_Props_Destructable",
+      "name": "Construction_Props_Destructable",
+      "category": "Destructibles",
+      "group": "Concrete",
+      "boundsCenter": {
+        "x": 1.71661376953125e-05,
+        "y": 2.7169008255004883,
+        "z": -1.5735626220703125e-05
+      },
+      "boundsSize": {
+        "x": 3.299510955810547,
+        "y": 4.911467552185059,
+        "z": 3.2995080947875977
+      },
+      "solid": false,
+      "missingScripts": 0
+    },
+    {
+      "id": "Destructible Environment Collection/Concrete/Cylindrical_Pillar_v2_Destructable",
+      "name": "Cylindrical_Pillar_v2_Destructable",
+      "category": "Destructibles",
+      "group": "Concrete",
+      "boundsCenter": {
+        "x": -0.5523586273193359,
+        "y": 3.925198554992676,
+        "z": 0.2587165832519531
+      },
+      "boundsSize": {
+        "x": 1.3369789123535156,
+        "y": 6.981311798095703,
+        "z": 1.35791015625
+      },
+      "solid": true,
+      "missingScripts": 3
+    },
+    {
+      "id": "Destructible Environment Collection/Concrete/MarbleColumnPillar_Destructable",
+      "name": "MarbleColumnPillar_Destructable",
+      "category": "Destructibles",
+      "group": "Concrete",
+      "boundsCenter": {
+        "x": 0.0,
+        "y": -4.76837158203125e-07,
+        "z": 0.0
+      },
+      "boundsSize": {
+        "x": 0.6508026123046875,
+        "y": 8.69999885559082,
+        "z": 0.650799572467804
+      },
+      "solid": true,
+      "missingScripts": 0
+    },
+    {
+      "id": "Destructible Environment Collection/Concrete/Square_Pillar_C_Destructable",
+      "name": "Square_Pillar_C_Destructable",
+      "category": "Destructibles",
+      "group": "Concrete",
+      "boundsCenter": {
+        "x": 0.0,
+        "y": 5.643148422241211,
+        "z": -0.011358380317687988
+      },
+      "boundsSize": {
+        "x": 0.7842178344726562,
+        "y": 11.17460823059082,
+        "z": 0.784217119216919
+      },
+      "solid": true,
+      "missingScripts": 0
+    },
+    {
+      "id": "Destructible Environment Collection/Concrete/Square_Pillar_D_Destructable",
+      "name": "Square_Pillar_D_Destructable",
+      "category": "Destructibles",
+      "group": "Concrete",
+      "boundsCenter": {
+        "x": 0.0,
+        "y": 5.6067681312561035,
+        "z": 8.046627044677734e-07
+      },
+      "boundsSize": {
+        "x": 0.7842167615890503,
+        "y": 11.184264183044434,
+        "z": 0.7842182517051697
+      },
+      "solid": true,
+      "missingScripts": 0
+    },
+    {
+      "id": "Destructible Environment Collection/Concrete/ToiletGents_Basin_Destructible",
+      "name": "ToiletGents_Basin_Destructible",
+      "category": "Destructibles",
+      "group": "Concrete",
+      "boundsCenter": {
+        "x": 0.06901168823242188,
+        "y": 0.5893766283988953,
+        "z": -0.23885059356689453
+      },
+      "boundsSize": {
+        "x": 0.6075668334960938,
+        "y": 1.17875337600708,
+        "z": 0.48127174377441406
+      },
+      "solid": true,
+      "missingScripts": 0
+    },
+    {
+      "id": "Destructible Environment Collection/Concrete/ToiletGents_Urinal_Destructible",
+      "name": "ToiletGents_Urinal_Destructible",
+      "category": "Destructibles",
+      "group": "Concrete",
+      "boundsCenter": {
+        "x": 0.2615776062011719,
+        "y": 0.24266710877418518,
+        "z": -0.20031976699829102
+      },
+      "boundsSize": {
+        "x": 0.5231704711914062,
+        "y": 0.8894373774528503,
+        "z": 0.4069986343383789
+      },
+      "solid": true,
+      "missingScripts": 0
+    },
+    {
+      "id": "Destructible Environment Collection/Explosive/Explosiv_Fire_Extinguisher Variant",
+      "name": "Explosiv_Fire_Extinguisher Variant",
+      "category": "Destructibles",
+      "group": "Explosive",
+      "boundsCenter": {
+        "x": 0.0015368461608886719,
+        "y": 0.3579235076904297,
+        "z": 0.0005322247743606567
+      },
+      "boundsSize": {
+        "x": 0.33738231658935547,
+        "y": 0.7278636693954468,
+        "z": 0.19602546095848083
+      },
+      "solid": true,
+      "missingScripts": 0
+    },
+    {
+      "id": "Destructible Environment Collection/Explosive/Explosiv_GasCylinder Variant",
+      "name": "Explosiv_GasCylinder Variant",
+      "category": "Destructibles",
+      "group": "Explosive",
+      "boundsCenter": {
+        "x": -0.0002865791320800781,
+        "y": 0.5220423936843872,
+        "z": -0.00014734268188476562
+      },
+      "boundsSize": {
+        "x": 0.4452371597290039,
+        "y": 1.0440843105316162,
+        "z": 0.4452371597290039
+      },
+      "solid": true,
+      "missingScripts": 0
+    },
+    {
+      "id": "Destructible Environment Collection/Extra Panels/DoorCubicleToilet_Destructible",
+      "name": "DoorCubicleToilet_Destructible",
+      "category": "Destructibles",
+      "group": "Extra Panels",
+      "boundsCenter": {
+        "x": -0.01113128662109375,
+        "y": -0.9500126838684082,
+        "z": -0.6028919219970703
+      },
+      "boundsSize": {
+        "x": 0.016448974609375,
+        "y": 2.3546152114868164,
+        "z": 1.204045295715332
+      },
+      "solid": false,
+      "missingScripts": 0
+    },
+    {
+      "id": "Destructible Environment Collection/Extra Panels/bw_sbw_wall_pillar_sheet_Destructable",
+      "name": "bw_sbw_wall_pillar_sheet_Destructable",
+      "category": "Destructibles",
+      "group": "Extra Panels",
+      "boundsCenter": {
+        "x": -0.35457611083984375,
+        "y": 2.00423526763916,
+        "z": -0.37455177307128906
+      },
+      "boundsSize": {
+        "x": 0.715423583984375,
+        "y": 4.010469436645508,
+        "z": 0.7594127655029297
+      },
+      "solid": false,
+      "missingScripts": 0
+    },
+    {
+      "id": "Destructible Environment Collection/Furniture/BW_Scale_Model1_Destructibles",
+      "name": "BW_Scale_Model1_Destructibles",
+      "category": "Destructibles",
+      "group": "Furniture",
+      "boundsCenter": {
+        "x": 0.0035157203674316406,
+        "y": 0.0009244978427886963,
+        "z": -0.0022051334381103516
+      },
+      "boundsSize": {
+        "x": 1.1980085372924805,
+        "y": 0.7994545102119446,
+        "z": 0.779543399810791
+      },
+      "solid": true,
+      "missingScripts": 0
+    },
+    {
+      "id": "Destructible Environment Collection/Furniture/BW_Scale_Model2_Destructibles",
+      "name": "BW_Scale_Model2_Destructibles",
+      "category": "Destructibles",
+      "group": "Furniture",
+      "boundsCenter": {
+        "x": 0.00047588348388671875,
+        "y": 0.00019973516464233398,
+        "z": 0.00060272216796875
+      },
+      "boundsSize": {
+        "x": 0.8062725067138672,
+        "y": 0.7921572923660278,
+        "z": 1.185086727142334
+      },
+      "solid": true,
+      "missingScripts": 0
+    },
+    {
+      "id": "Destructible Environment Collection/Furniture/BW_Scale_Model3_Destructibles",
+      "name": "BW_Scale_Model3_Destructibles",
+      "category": "Destructibles",
+      "group": "Furniture",
+      "boundsCenter": {
+        "x": 2.384185791015625e-07,
+        "y": 0.003038644790649414,
+        "z": -0.0022484958171844482
+      },
+      "boundsSize": {
+        "x": 2.0879130363464355,
+        "y": 1.1162676811218262,
+        "z": 0.8821606636047363
+      },
+      "solid": true,
+      "missingScripts": 0
+    },
+    {
+      "id": "Destructible Environment Collection/Furniture/Office_Meeting_Table_Destructable",
+      "name": "Office_Meeting_Table_Destructable",
+      "category": "Destructibles",
+      "group": "Furniture",
+      "boundsCenter": {
+        "x": -9.5367431640625e-07,
+        "y": 0.41407346725463867,
+        "z": 1.430511474609375e-06
+      },
+      "boundsSize": {
+        "x": 1.6835308074951172,
+        "y": 0.8195662498474121,
+        "z": 3.662905693054199
+      },
+      "solid": false,
+      "missingScripts": 0
+    },
+    {
+      "id": "Destructible Environment Collection/Furniture/Wood_Barrel_Destructable Variant",
+      "name": "Wood_Barrel_Destructable Variant",
+      "category": "Destructibles",
+      "group": "Furniture",
+      "boundsCenter": {
+        "x": 7.152557373046875e-07,
+        "y": -1.7881393432617188e-07,
+        "z": -2.86102294921875e-06
+      },
+      "boundsSize": {
+        "x": 0.7217440605163574,
+        "y": 1.034751057624817,
+        "z": 0.7217426300048828
+      },
+      "solid": false,
+      "missingScripts": 0
+    },
+    {
+      "id": "Destructible Environment Collection/Furniture/Wood_Table_A_destructible Variant",
+      "name": "Wood_Table_A_destructible Variant",
+      "category": "Destructibles",
+      "group": "Furniture",
+      "boundsCenter": {
+        "x": -2.384185791015625e-07,
+        "y": 0.47836965322494507,
+        "z": 0.0
+      },
+      "boundsSize": {
+        "x": 0.902137279510498,
+        "y": 0.9451402425765991,
+        "z": 2.0796661376953125
+      },
+      "solid": false,
+      "missingScripts": 0
+    },
+    {
+      "id": "Destructible Environment Collection/Glass/Club_Window_Destructable",
+      "name": "Club_Window_Destructable",
+      "category": "Destructibles",
+      "group": "Glass",
+      "boundsCenter": {
+        "x": 0.9144001007080078,
+        "y": 2.3621997833251953,
+        "z": 0.03983306884765625
+      },
+      "boundsSize": {
+        "x": 1.8288002014160156,
+        "y": 4.724399566650391,
+        "z": 0.2855987548828125
+      },
+      "solid": false,
+      "missingScripts": 0
+    },
+    {
+      "id": "Destructible Environment Collection/Glass/Glass_Box_A_Destructible",
+      "name": "Glass_Box_A_Destructible",
+      "category": "Destructibles",
+      "group": "Glass",
+      "boundsCenter": {
+        "x": 0.0,
+        "y": 1.078711748123169,
+        "z": 0.0
+      },
+      "boundsSize": {
+        "x": 0.873443603515625,
+        "y": 2.157423496246338,
+        "z": 1.0705184936523438
+      },
+      "solid": true,
+      "missingScripts": 0
+    },
+    {
+      "id": "Destructible Environment Collection/Glass/Meeting_Room_Glass_Destructible",
+      "name": "Meeting_Room_Glass_Destructible",
+      "category": "Destructibles",
+      "group": "Glass",
+      "boundsCenter": {
+        "x": 3.911975383758545,
+        "y": -0.34479594230651855,
+        "z": 0.8482847213745117
+      },
+      "boundsSize": {
+        "x": 9.29904842376709,
+        "y": 3.9116735458374023,
+        "z": 18.036449432373047
+      },
+      "solid": true,
+      "missingScripts": 0
+    },
+    {
+      "id": "Destructible Environment Collection/Glass/Mirror_A_Destructible",
+      "name": "Mirror_A_Destructible",
+      "category": "Destructibles",
+      "group": "Glass",
+      "boundsCenter": {
+        "x": -9.918212890625e-05,
+        "y": -2.384185791015625e-07,
+        "z": -1.9073486328125e-06
+      },
+      "boundsSize": {
+        "x": 4.3909759521484375,
+        "y": 1.5240001678466797,
+        "z": 0.010004043579101562
+      },
+      "solid": false,
+      "missingScripts": 0
+    },
+    {
+      "id": "Destructible Environment Collection/Glass/Mirror_B_Destructible",
+      "name": "Mirror_B_Destructible",
+      "category": "Destructibles",
+      "group": "Glass",
+      "boundsCenter": {
+        "x": -8.0108642578125e-05,
+        "y": -1.1920928955078125e-07,
+        "z": -2.384185791015625e-06
+      },
+      "boundsSize": {
+        "x": 3.1239852905273438,
+        "y": 1.5240004062652588,
+        "z": 0.010003089904785156
+      },
+      "solid": false,
+      "missingScripts": 0
+    },
+    {
+      "id": "Destructible Environment Collection/Glass/OfficeGlass_Frame_Destructable",
+      "name": "OfficeGlass_Frame_Destructable",
+      "category": "Destructibles",
+      "group": "Glass",
+      "boundsCenter": {
+        "x": -1.9073486328125e-06,
+        "y": 1.1920928955078125e-07,
+        "z": 9.5367431640625e-07
+      },
+      "boundsSize": {
+        "x": 0.6238288879394531,
+        "y": 2.1367483139038086,
+        "z": 0.06340599060058594
+      },
+      "solid": false,
+      "missingScripts": 0
+    },
+    {
+      "id": "Destructible Environment Collection/Glass/Office_Windows_E_Destructable",
+      "name": "Office_Windows_E_Destructable",
+      "category": "Destructibles",
+      "group": "Glass",
+      "boundsCenter": {
+        "x": -0.0385284423828125,
+        "y": -0.026059389114379883,
+        "z": 0.00978696346282959
+      },
+      "boundsSize": {
+        "x": 2.04290771484375,
+        "y": 1.9984440803527832,
+        "z": 0.19022631645202637
+      },
+      "solid": false,
+      "missingScripts": 0
+    },
+    {
+      "id": "Destructible Environment Collection/Glass/WindowA1_Destructable",
+      "name": "WindowA1_Destructable",
+      "category": "Destructibles",
+      "group": "Glass",
+      "boundsCenter": {
+        "x": -0.9548740386962891,
+        "y": 1.1169400215148926,
+        "z": -0.018405914306640625
+      },
+      "boundsSize": {
+        "x": 1.9208831787109375,
+        "y": 2.233880043029785,
+        "z": 0.0648040771484375
+      },
+      "solid": false,
+      "missingScripts": 0
+    },
+    {
+      "id": "Destructible Environment Collection/Glass/WindowG1_Destructable",
+      "name": "WindowG1_Destructable",
+      "category": "Destructibles",
+      "group": "Glass",
+      "boundsCenter": {
+        "x": -0.03280067443847656,
+        "y": 1.9458017349243164,
+        "z": 0.9238662719726562
+      },
+      "boundsSize": {
+        "x": 0.08680343627929688,
+        "y": 3.9130306243896484,
+        "z": 1.8477401733398438
+      },
+      "solid": false,
+      "missingScripts": 0
+    },
+    {
+      "id": "Destructible Environment Collection/Glass/Window_D_Destructable",
+      "name": "Window_D_Destructable",
+      "category": "Destructibles",
+      "group": "Glass",
+      "boundsCenter": {
+        "x": -0.008825540542602539,
+        "y": 0.0043828487396240234,
+        "z": 5.0067901611328125e-06
+      },
+      "boundsSize": {
+        "x": 3.965088367462158,
+        "y": 3.4700212478637695,
+        "z": 0.1199946403503418
+      },
+      "solid": false,
+      "missingScripts": 0
+    },
+    {
+      "id": "Destructible Environment Collection/Glass/Window_G_Destructable",
+      "name": "Window_G_Destructable",
+      "category": "Destructibles",
+      "group": "Glass",
+      "boundsCenter": {
+        "x": -0.021086692810058594,
+        "y": 0.29669952392578125,
+        "z": 0.0
+      },
+      "boundsSize": {
+        "x": 2.7525577545166016,
+        "y": 0.6657752990722656,
+        "z": 4.764505386352539
+      },
+      "solid": true,
+      "missingScripts": 0
+    },
+    {
+      "id": "Destructible Environment Collection/Statue/MuseumStructure_Face3",
+      "name": "MuseumStructure_Face3",
+      "category": "Destructibles",
+      "group": "Statue",
+      "boundsCenter": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "boundsSize": {
+        "x": 0.68896484375,
+        "y": 0.8998012542724609,
+        "z": 0.54486083984375
+      },
+      "solid": false,
+      "missingScripts": 0
+    },
+    {
+      "id": "Destructible Environment Collection/Statue/MuseumStructure_Statue1",
+      "name": "MuseumStructure_Statue1",
+      "category": "Destructibles",
+      "group": "Statue",
+      "boundsCenter": {
+        "x": 0.02038431167602539,
+        "y": -9.5367431640625e-07,
+        "z": 0.00504302978515625
+      },
+      "boundsSize": {
+        "x": 0.9366283416748047,
+        "y": 2.4810829162597656,
+        "z": 1.0823516845703125
+      },
+      "solid": false,
+      "missingScripts": 0
+    },
+    {
+      "id": "Destructible Environment Collection/Statue/MuseumStructure_Statue2",
+      "name": "MuseumStructure_Statue2",
+      "category": "Destructibles",
+      "group": "Statue",
+      "boundsCenter": {
+        "x": 4.76837158203125e-07,
+        "y": 9.5367431640625e-07,
+        "z": 0.0
+      },
+      "boundsSize": {
+        "x": 0.7079687118530273,
+        "y": 2.1566505432128906,
+        "z": 0.758392333984375
+      },
+      "solid": false,
+      "missingScripts": 0
+    },
+    {
+      "id": "Destructible Environment Collection/Statue/MuseumStructure_Statue7",
+      "name": "MuseumStructure_Statue7",
+      "category": "Destructibles",
+      "group": "Statue",
+      "boundsCenter": {
+        "x": 4.76837158203125e-07,
+        "y": 0.0,
+        "z": -7.62939453125e-06
+      },
+      "boundsSize": {
+        "x": 0.6213388442993164,
+        "y": 0.9673728942871094,
+        "z": 0.5876007080078125
+      },
+      "solid": false,
+      "missingScripts": 0
+    },
+    {
+      "id": "Destructible Environment Collection/Street/CarDamage_DirectionSignPost",
+      "name": "CarDamage_DirectionSignPost",
+      "category": "Destructibles",
+      "group": "Street",
+      "boundsCenter": {
+        "x": -0.002685546875,
+        "y": 1.1348457336425781,
+        "z": 0.00726318359375
+      },
+      "boundsSize": {
+        "x": 0.59423828125,
+        "y": 2.2696914672851562,
+        "z": 0.3004150390625
+      },
+      "solid": false,
+      "missingScripts": 0
+    },
+    {
+      "id": "Destructible Environment Collection/Street/CarDamage_Hydrant",
+      "name": "CarDamage_Hydrant",
+      "category": "Destructibles",
+      "group": "Street",
+      "boundsCenter": {
+        "x": 0.04052734375,
+        "y": 0.38097572326660156,
+        "z": -0.11273193359375
+      },
+      "boundsSize": {
+        "x": 0.4638671875,
+        "y": 0.7619514465332031,
+        "z": 0.4637451171875
+      },
+      "solid": true,
+      "missingScripts": 0
+    },
+    {
+      "id": "Destructible Environment Collection/Street/CarDamage_ParkingToll",
+      "name": "CarDamage_ParkingToll",
+      "category": "Destructibles",
+      "group": "Street",
+      "boundsCenter": {
+        "x": 0.64990234375,
+        "y": 0.7244429588317871,
+        "z": -0.864501953125
+      },
+      "boundsSize": {
+        "x": 7.0556640625,
+        "y": 1.4488859176635742,
+        "z": 8.9375
+      },
+      "solid": true,
+      "missingScripts": 0
+    },
+    {
+      "id": "Destructible Environment Collection/Street/CarDamage_SandBarrels",
+      "name": "CarDamage_SandBarrels",
+      "category": "Destructibles",
+      "group": "Street",
+      "boundsCenter": {
+        "x": 0.0,
+        "y": 0.6009120941162109,
+        "z": 0.0
+      },
+      "boundsSize": {
+        "x": 1.138671875,
+        "y": 1.2018241882324219,
+        "z": 1.138671875
+      },
+      "solid": false,
+      "missingScripts": 0
+    },
+    {
+      "id": "Destructible Environment Collection/Street/CarDamage_SidewalkSheds",
+      "name": "CarDamage_SidewalkSheds",
+      "category": "Destructibles",
+      "group": "Street",
+      "boundsCenter": {
+        "x": 5.482666015625,
+        "y": 3.807638168334961,
+        "z": 3.634765625
+      },
+      "boundsSize": {
+        "x": 13.11669921875,
+        "y": 7.615278244018555,
+        "z": 15.5615234375
+      },
+      "solid": true,
+      "missingScripts": 0
+    },
+    {
+      "id": "Destructible Environment Collection/Street/CarDamage_StpDividerMarker",
+      "name": "CarDamage_StpDividerMarker",
+      "category": "Destructibles",
+      "group": "Street",
+      "boundsCenter": {
+        "x": 0.057861328125,
+        "y": 0.37999916076660156,
+        "z": -0.0333251953125
+      },
+      "boundsSize": {
+        "x": 0.13330078125,
+        "y": 0.7599983215332031,
+        "z": 0.13330078125
+      },
+      "solid": false,
+      "missingScripts": 0
+    },
+    {
+      "id": "Destructible Environment Collection/Street/CarDamage_StpParkChain",
+      "name": "CarDamage_StpParkChain",
+      "category": "Destructibles",
+      "group": "Street",
+      "boundsCenter": {
+        "x": -0.764892578125,
+        "y": 0.0,
+        "z": 0.350006103515625
+      },
+      "boundsSize": {
+        "x": 1.59521484375,
+        "y": 0.04395294189453125,
+        "z": 0.70001220703125
+      },
+      "solid": false,
+      "missingScripts": 1
+    },
+    {
+      "id": "Destructible Environment Collection/Street/Individuals/bw_ParkingTollBarrier_Destructable",
+      "name": "bw_ParkingTollBarrier_Destructable",
+      "category": "Destructibles",
+      "group": "Street/Individuals",
+      "boundsCenter": {
+        "x": -1.483642578125,
+        "y": 0.1879434585571289,
+        "z": -2.2369384765625
+      },
+      "boundsSize": {
+        "x": 3.09716796875,
+        "y": 0.4801464080810547,
+        "z": 4.607666015625
+      },
+      "solid": false,
+      "missingScripts": 0
+    },
+    {
+      "id": "Destructible Environment Collection/Traps/BW_Gulag_Crate_Chain_with_Crate",
+      "name": "BW_Gulag_Crate_Chain_with_Crate",
+      "category": "Destructibles",
+      "group": "Traps",
+      "boundsCenter": {
+        "x": 0.0004138946533203125,
+        "y": 0.0,
+        "z": 0.0010008811950683594
+      },
+      "boundsSize": {
+        "x": 1.2990608215332031,
+        "y": 6.821720123291016,
+        "z": 1.1449294090270996
+      },
+      "solid": true,
+      "missingScripts": 0
+    },
+    {
+      "id": "ENV Takedowns/Presets/BW_TakedownENV_CarHoodSmash Variant",
+      "name": "BW_TakedownENV_CarHoodSmash Variant",
+      "category": "Takedowns",
+      "group": "Presets",
+      "boundsCenter": {
+        "x": -0.1679999828338623,
+        "y": 0.39800000190734863,
+        "z": -0.7710000276565552
+      },
+      "boundsSize": {
+        "x": 1.0986297130584717,
+        "y": 0.7859134674072266,
+        "z": 0.3175617456436157
+      },
+      "solid": false,
+      "missingScripts": 0
+    },
+    {
+      "id": "ENV Takedowns/Presets/BW_TakedownENV_HighWall Variant",
+      "name": "BW_TakedownENV_HighWall Variant",
+      "category": "Takedowns",
+      "group": "Presets",
+      "boundsCenter": {
+        "x": 0.0,
+        "y": 1.2389999628067017,
+        "z": -1.0199999809265137
+      },
+      "boundsSize": {
+        "x": 1.4048973321914673,
+        "y": 2.532867908477783,
+        "z": 0.3175618648529053
+      },
+      "solid": false,
+      "missingScripts": 0
+    },
+    {
+      "id": "ENV Takedowns/Presets/BW_TakedownENV_HighWall_v2_L Variant",
+      "name": "BW_TakedownENV_HighWall_v2_L Variant",
+      "category": "Takedowns",
+      "group": "Presets",
+      "boundsCenter": {
+        "x": 1.3950001001358032,
+        "y": 1.2389999628067017,
+        "z": 0.7049999237060547
+      },
+      "boundsSize": {
+        "x": 0.3175618648529053,
+        "y": 2.532867908477783,
+        "z": 1.4048974514007568
+      },
+      "solid": false,
+      "missingScripts": 0
+    },
+    {
+      "id": "ENV Takedowns/Presets/BW_TakedownENV_HighWall_v2_R Variant",
+      "name": "BW_TakedownENV_HighWall_v2_R Variant",
+      "category": "Takedowns",
+      "group": "Presets",
+      "boundsCenter": {
+        "x": -1.3960001468658447,
+        "y": 1.2389999628067017,
+        "z": 0.6990001201629639
+      },
+      "boundsSize": {
+        "x": 0.3175621032714844,
+        "y": 2.532867908477783,
+        "z": 1.4048974514007568
+      },
+      "solid": false,
+      "missingScripts": 0
+    },
+    {
+      "id": "ENV Takedowns/Presets/BW_TakedownENV_HighWall_v3_L Variant",
+      "name": "BW_TakedownENV_HighWall_v3_L Variant",
+      "category": "Takedowns",
+      "group": "Presets",
+      "boundsCenter": {
+        "x": 1.4520002603530884,
+        "y": 1.2389999628067017,
+        "z": 1.5069998502731323
+      },
+      "boundsSize": {
+        "x": 0.3175623416900635,
+        "y": 2.532867670059204,
+        "z": 3.007183313369751
+      },
+      "solid": false,
+      "missingScripts": 0
+    },
+    {
+      "id": "ENV Takedowns/Presets/BW_TakedownENV_HighWall_v3_R Variant",
+      "name": "BW_TakedownENV_HighWall_v3_R Variant",
+      "category": "Takedowns",
+      "group": "Presets",
+      "boundsCenter": {
+        "x": -1.4520000219345093,
+        "y": 1.2389999628067017,
+        "z": 1.5070003271102905
+      },
+      "boundsSize": {
+        "x": 0.3175623416900635,
+        "y": 2.532867670059204,
+        "z": 3.007183313369751
+      },
+      "solid": false,
+      "missingScripts": 0
+    },
+    {
+      "id": "ENV Takedowns/Presets/BW_TakedownENV_LowWallThick Variant",
+      "name": "BW_TakedownENV_LowWallThick Variant",
+      "category": "Takedowns",
+      "group": "Presets",
+      "boundsCenter": {
+        "x": 0.0,
+        "y": 0.46299999952316284,
+        "z": -1.0199999809265137
+      },
+      "boundsSize": {
+        "x": 1.4048973321914673,
+        "y": 0.9161456823348999,
+        "z": 0.31756162643432617
+      },
+      "solid": false,
+      "missingScripts": 0
+    },
+    {
+      "id": "ENV Takedowns/Presets/BW_TakedownENV_LowWallV2 Variant",
+      "name": "BW_TakedownENV_LowWallV2 Variant",
+      "category": "Takedowns",
+      "group": "Presets",
+      "boundsCenter": {
+        "x": -0.41600000858306885,
+        "y": 0.5227687954902649,
+        "z": -1.1699999570846558
+      },
+      "boundsSize": {
+        "x": 1.0705598592758179,
+        "y": 1.0344111919403076,
+        "z": 0.31756162643432617
+      },
+      "solid": false,
+      "missingScripts": 0
+    },
+    {
+      "id": "ENV Takedowns/Presets/BW_TakedownENV_LowWall_v3_L Variant",
+      "name": "BW_TakedownENV_LowWall_v3_L Variant",
+      "category": "Takedowns",
+      "group": "Presets",
+      "boundsCenter": {
+        "x": 1.6236406564712524,
+        "y": 0.4359999895095825,
+        "z": 0.07596862316131592
+      },
+      "boundsSize": {
+        "x": 0.506995439529419,
+        "y": 0.8873099088668823,
+        "z": 1.2476670742034912
+      },
+      "solid": false,
+      "missingScripts": 0
+    },
+    {
+      "id": "ENV Takedowns/Presets/BW_TakedownENV_LowWall_v3_R Variant",
+      "name": "BW_TakedownENV_LowWall_v3_R Variant",
+      "category": "Takedowns",
+      "group": "Presets",
+      "boundsCenter": {
+        "x": -1.6507766246795654,
+        "y": 0.43599995970726013,
+        "z": -0.0292016863822937
+      },
+      "boundsSize": {
+        "x": 0.40943002700805664,
+        "y": 0.8873097896575928,
+        "z": 0.9057742357254028
+      },
+      "solid": false,
+      "missingScripts": 0
+    },
+    {
+      "id": "ENV Takedowns/Presets/BW_TakedownENV_LowWall_v4_L Variant",
+      "name": "BW_TakedownENV_LowWall_v4_L Variant",
+      "category": "Takedowns",
+      "group": "Presets",
+      "boundsCenter": {
+        "x": 1.3808727264404297,
+        "y": 1.1369999647140503,
+        "z": -0.6415442824363708
+      },
+      "boundsSize": {
+        "x": 0.33779144287109375,
+        "y": 2.2650089263916016,
+        "z": 0.4359854459762573
+      },
+      "solid": false,
+      "missingScripts": 0
+    },
+    {
+      "id": "ENV Takedowns/Presets/BW_TakedownENV_LowWall_v4_R Variant",
+      "name": "BW_TakedownENV_LowWall_v4_R Variant",
+      "category": "Takedowns",
+      "group": "Presets",
+      "boundsCenter": {
+        "x": -1.466140866279602,
+        "y": 1.1369999647140503,
+        "z": -0.5543742179870605
+      },
+      "boundsSize": {
+        "x": 0.33779168128967285,
+        "y": 2.2650089263916016,
+        "z": 0.4359853267669678
+      },
+      "solid": false,
+      "missingScripts": 0
+    },
+    {
+      "id": "ENV Takedowns/Presets/BW_TakedownENV_LowWall_v5_L Variant",
+      "name": "BW_TakedownENV_LowWall_v5_L Variant",
+      "category": "Takedowns",
+      "group": "Presets",
+      "boundsCenter": {
+        "x": 1.150994062423706,
+        "y": 0.6029999852180481,
+        "z": -0.10338366031646729
+      },
+      "boundsSize": {
+        "x": 0.3887594938278198,
+        "y": 1.19878089427948,
+        "z": 0.4716343879699707
+      },
+      "solid": false,
+      "missingScripts": 0
+    },
+    {
+      "id": "ENV Takedowns/Presets/BW_TakedownENV_LowWall_v5_R Variant",
+      "name": "BW_TakedownENV_LowWall_v5_R Variant",
+      "category": "Takedowns",
+      "group": "Presets",
+      "boundsCenter": {
+        "x": -1.1992144584655762,
+        "y": 0.6029999852180481,
+        "z": -0.164704829454422
+      },
+      "boundsSize": {
+        "x": 0.3887594938278198,
+        "y": 1.19878089427948,
+        "z": 0.4716344475746155
+      },
+      "solid": false,
+      "missingScripts": 0
+    },
+    {
+      "id": "ENV Takedowns/Presets/BW_TakedownENV_PavementBite Variant",
+      "name": "BW_TakedownENV_PavementBite Variant",
+      "category": "Takedowns",
+      "group": "Presets",
+      "boundsCenter": {
+        "x": -0.0910000205039978,
+        "y": 0.029000001028180122,
+        "z": -0.40299999713897705
+      },
+      "boundsSize": {
+        "x": 1.4048973321914673,
+        "y": 0.10000002384185791,
+        "z": 0.8931856155395508
+      },
+      "solid": false,
+      "missingScripts": 0
+    },
+    {
+      "id": "ENV Takedowns/Presets/BW_TakedownENV_PushOverObstacleL Variant",
+      "name": "BW_TakedownENV_PushOverObstacleL Variant",
+      "category": "Takedowns",
+      "group": "Presets",
+      "boundsCenter": {
+        "x": 3.1703686714172363,
+        "y": 0.9909999966621399,
+        "z": 0.21799999475479126
+      },
+      "boundsSize": {
+        "x": 3.196958541870117,
+        "y": 2.110804796218872,
+        "z": 2.3657119274139404
+      },
+      "solid": false,
+      "missingScripts": 0
+    },
+    {
+      "id": "ENV Takedowns/Presets/BW_TakedownENV_PushOverObstacleR Variant",
+      "name": "BW_TakedownENV_PushOverObstacleR Variant",
+      "category": "Takedowns",
+      "group": "Presets",
+      "boundsCenter": {
+        "x": -3.1503686904907227,
+        "y": 0.9909999966621399,
+        "z": -0.010995745658874512
+      },
+      "boundsSize": {
+        "x": 3.1969614028930664,
+        "y": 2.110804796218872,
+        "z": 2.365715503692627
+      },
+      "solid": false,
+      "missingScripts": 0
+    },
+    {
+      "id": "ENV Takedowns/Presets/BW_TakedownENV_SideFenderSmash Variant",
+      "name": "BW_TakedownENV_SideFenderSmash Variant",
+      "category": "Takedowns",
+      "group": "Presets",
+      "boundsCenter": {
+        "x": -0.9299999475479126,
+        "y": 0.39800000190734863,
+        "z": -2.1059999465942383
+      },
+      "boundsSize": {
+        "x": 1.0986297130584717,
+        "y": 0.7859134674072266,
+        "z": 0.3175621032714844
+      },
+      "solid": false,
+      "missingScripts": 0
+    },
+    {
+      "id": "ENV Takedowns/Presets/BW_TakedownENV_ToiletCommodeDrown Variant",
+      "name": "BW_TakedownENV_ToiletCommodeDrown Variant",
+      "category": "Takedowns",
+      "group": "Presets",
+      "boundsCenter": {
+        "x": -0.5199999809265137,
+        "y": 0.24400000274181366,
+        "z": -0.7129999995231628
+      },
+      "boundsSize": {
+        "x": 0.4374147653579712,
+        "y": 0.46383461356163025,
+        "z": 0.5037823915481567
+      },
+      "solid": false,
+      "missingScripts": 0
+    },
+    {
+      "id": "ENV Takedowns/Presets/BW_TakedownENV_TrainHang Variant",
+      "name": "BW_TakedownENV_TrainHang Variant",
+      "category": "Takedowns",
+      "group": "Presets",
+      "boundsCenter": {
+        "x": 0.030050009489059448,
+        "y": 2.4261999130249023,
+        "z": 0.460999995470047
+      },
+      "boundsSize": {
+        "x": 0.698982298374176,
+        "y": 0.05971336364746094,
+        "z": 0.7331238389015198
+      },
+      "solid": false,
+      "missingScripts": 0
+    },
+    {
+      "id": "ENV Takedowns/Presets/BW_TakedownENV_TrainHangChoke Variant",
+      "name": "BW_TakedownENV_TrainHangChoke Variant",
+      "category": "Takedowns",
+      "group": "Presets",
+      "boundsCenter": {
+        "x": 0.030050009489059448,
+        "y": 2.4261999130249023,
+        "z": 0.460999995470047
+      },
+      "boundsSize": {
+        "x": 0.698982298374176,
+        "y": 0.05971336364746094,
+        "z": 0.7331238389015198
+      },
+      "solid": false,
+      "missingScripts": 0
+    },
+    {
+      "id": "ENV Takedowns/Presets/BW_TakedownVehicle_DoorLeft Variant",
+      "name": "BW_TakedownVehicle_DoorLeft Variant",
+      "category": "Takedowns",
+      "group": "Presets",
+      "boundsCenter": {
+        "x": 0.8550003170967102,
+        "y": 0.718000054359436,
+        "z": 0.056387126445770264
+      },
+      "boundsSize": {
+        "x": 1.377884030342102,
+        "y": 1.0,
+        "z": 1.391165018081665
+      },
+      "solid": false,
+      "missingScripts": 0
+    },
+    {
+      "id": "ENV Takedowns/Presets/BW_TakedownVehicle_DoorRight Variant",
+      "name": "BW_TakedownVehicle_DoorRight Variant",
+      "category": "Takedowns",
+      "group": "Presets",
+      "boundsCenter": {
+        "x": -0.8140000104904175,
+        "y": 0.718000054359436,
+        "z": 0.006887197494506836
+      },
+      "boundsSize": {
+        "x": 1.3778841495513916,
+        "y": 1.0,
+        "z": 1.3741648197174072
+      },
+      "solid": false,
+      "missingScripts": 0
+    },
+    {
+      "id": "Kickable Throwable Props/Bar/KickProp_Big_BarStool Variant",
+      "name": "KickProp_Big_BarStool Variant",
+      "category": "Throwables",
+      "group": "Bar",
+      "boundsCenter": {
+        "x": -0.0001569986343383789,
+        "y": -0.047736167907714844,
+        "z": -0.0003566741943359375
+      },
+      "boundsSize": {
+        "x": 0.38948798179626465,
+        "y": 0.7968947887420654,
+        "z": 0.38948822021484375
+      },
+      "solid": false,
+      "missingScripts": 0
+    },
+    {
+      "id": "Kickable Throwable Props/Bar/ThrowProp_Light_AlchoholBottle1",
+      "name": "ThrowProp_Light_AlchoholBottle1",
+      "category": "Throwables",
+      "group": "Bar",
+      "boundsCenter": {
+        "x": -0.00028228759765625,
+        "y": 0.03358268737792969,
+        "z": -0.0005340576171875
+      },
+      "boundsSize": {
+        "x": 0.08216094970703125,
+        "y": 0.3086109161376953,
+        "z": 0.08062744140625
+      },
+      "solid": false,
+      "missingScripts": 0
+    },
+    {
+      "id": "Kickable Throwable Props/Bar/ThrowProp_Light_Mug Variant",
+      "name": "ThrowProp_Light_Mug Variant",
+      "category": "Throwables",
+      "group": "Bar",
+      "boundsCenter": {
+        "x": -0.015910029411315918,
+        "y": -0.056462764739990234,
+        "z": 0.00066375732421875
+      },
+      "boundsSize": {
+        "x": 0.10265994071960449,
+        "y": 0.08252429962158203,
+        "z": 0.0708465576171875
+      },
+      "solid": false,
+      "missingScripts": 0
+    },
+    {
+      "id": "Kickable Throwable Props/FightClub/ThrowProp_Light_OpenedCan Variant",
+      "name": "ThrowProp_Light_OpenedCan Variant",
+      "category": "Throwables",
+      "group": "FightClub",
+      "boundsCenter": {
+        "x": 0.03775787353515625,
+        "y": -0.045848846435546875,
+        "z": 0.161895751953125
+      },
+      "boundsSize": {
+        "x": 0.165985107421875,
+        "y": 0.17103195190429688,
+        "z": 0.41204833984375
+      },
+      "solid": false,
+      "missingScripts": 0
+    },
+    {
+      "id": "Kickable Throwable Props/FightClub/ThrowProp_Light_Wrench Variant",
+      "name": "ThrowProp_Light_Wrench Variant",
+      "category": "Throwables",
+      "group": "FightClub",
+      "boundsCenter": {
+        "x": -0.010402679443359375,
+        "y": -0.0028848648071289062,
+        "z": -0.080535888671875
+      },
+      "boundsSize": {
+        "x": 0.18915557861328125,
+        "y": 0.04463768005371094,
+        "z": 0.48931884765625
+      },
+      "solid": false,
+      "missingScripts": 0
+    },
+    {
+      "id": "Kickable Throwable Props/Office/KickProp_Big_OfficeChair Variant",
+      "name": "KickProp_Big_OfficeChair Variant",
+      "category": "Throwables",
+      "group": "Office",
+      "boundsCenter": {
+        "x": 0.0014204978942871094,
+        "y": 0.027374267578125,
+        "z": 0.024976730346679688
+      },
+      "boundsSize": {
+        "x": 0.9237966537475586,
+        "y": 1.1893386840820312,
+        "z": 0.9455051422119141
+      },
+      "solid": false,
+      "missingScripts": 0
+    },
+    {
+      "id": "Kickable Throwable Props/Office/KickProp_Big_OfficeChair2 Variant",
+      "name": "KickProp_Big_OfficeChair2 Variant",
+      "category": "Throwables",
+      "group": "Office",
+      "boundsCenter": {
+        "x": -0.007328033447265625,
+        "y": 0.03084242343902588,
+        "z": 0.013283729553222656
+      },
+      "boundsSize": {
+        "x": 0.9491424560546875,
+        "y": 1.1379013061523438,
+        "z": 0.9318523406982422
+      },
+      "solid": false,
+      "missingScripts": 0
+    },
+    {
+      "id": "Kickable Throwable Props/Prologue/KickProp_Big_trashcan Variant",
+      "name": "KickProp_Big_trashcan Variant",
+      "category": "Throwables",
+      "group": "Prologue",
+      "boundsCenter": {
+        "x": 0.053348541259765625,
+        "y": -0.11017322540283203,
+        "z": -0.030050277709960938
+      },
+      "boundsSize": {
+        "x": 0.45105743408203125,
+        "y": 0.6099987030029297,
+        "z": 0.4510536193847656
+      },
+      "solid": false,
+      "missingScripts": 0
+    },
+    {
+      "id": "Kickable Throwable Props/Prologue/KickProp_Light_Cone Variant",
+      "name": "KickProp_Light_Cone Variant",
+      "category": "Throwables",
+      "group": "Prologue",
+      "boundsCenter": {
+        "x": -0.006593436002731323,
+        "y": 0.0030043423175811768,
+        "z": -0.00820949673652649
+      },
+      "boundsSize": {
+        "x": 0.5397903323173523,
+        "y": 0.6229659914970398,
+        "z": 0.5431113839149475
+      },
+      "solid": false,
+      "missingScripts": 0
+    },
+    {
+      "id": "Kickable Throwable Props/Prologue/KickProp_Light_LongCone Variant",
+      "name": "KickProp_Light_LongCone Variant",
+      "category": "Throwables",
+      "group": "Prologue",
+      "boundsCenter": {
+        "x": 0.012083053588867188,
+        "y": 0.003926724195480347,
+        "z": 0.004283905029296875
+      },
+      "boundsSize": {
+        "x": 0.4916572570800781,
+        "y": 0.7627488374710083,
+        "z": 0.49166107177734375
+      },
+      "solid": false,
+      "missingScripts": 0
+    },
+    {
+      "id": "Kickable Throwable Props/Subway/KickProp_Big_ShopCart Variant",
+      "name": "KickProp_Big_ShopCart Variant",
+      "category": "Throwables",
+      "group": "Subway",
+      "boundsCenter": {
+        "x": -0.045798301696777344,
+        "y": 0.0032370686531066895,
+        "z": 0.029348373413085938
+      },
+      "boundsSize": {
+        "x": 1.050729751586914,
+        "y": 1.0575958490371704,
+        "z": 0.9234275817871094
+      },
+      "solid": false,
+      "missingScripts": 0
+    },
+    {
+      "id": "Kickable Throwable Props/Warehouse/KickProp_Big_MetalChair Variant",
+      "name": "KickProp_Big_MetalChair Variant",
+      "category": "Throwables",
+      "group": "Warehouse",
+      "boundsCenter": {
+        "x": 0.0018367767333984375,
+        "y": 0.01419830322265625,
+        "z": 0.0001068115234375
+      },
+      "boundsSize": {
+        "x": 0.8566474914550781,
+        "y": 1.0681018829345703,
+        "z": 0.8248023986816406
+      },
+      "solid": false,
+      "missingScripts": 0
+    },
+    {
+      "id": "Kickable Throwable Props/Warehouse/KickProp_Small_OpenBox Variant",
+      "name": "KickProp_Small_OpenBox Variant",
+      "category": "Throwables",
+      "group": "Warehouse",
+      "boundsCenter": {
+        "x": 0.0013284683227539062,
+        "y": 0.034138381481170654,
+        "z": -0.017797470092773438
+      },
+      "boundsSize": {
+        "x": 0.5559787750244141,
+        "y": 0.43599259853363037,
+        "z": 0.4193992614746094
+      },
+      "solid": false,
+      "missingScripts": 0
+    },
+    {
+      "id": "Kickable Throwable Props/_Presets/KickProp_Big_Preset",
+      "name": "KickProp_Big_Preset",
+      "category": "Throwables",
+      "group": "_Presets",
+      "boundsCenter": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "boundsSize": {
+        "x": 0.5049190521240234,
+        "y": 0.8052453994750977,
+        "z": 0.5049195289611816
+      },
+      "solid": false,
+      "missingScripts": 0
+    },
+    {
+      "id": "Kickable Throwable Props/_Presets/KickProp_Light_Preset",
+      "name": "KickProp_Light_Preset",
+      "category": "Throwables",
+      "group": "_Presets",
+      "boundsCenter": {
+        "x": 0.0,
+        "y": -2.9802322387695312e-08,
+        "z": 0.0
+      },
+      "boundsSize": {
+        "x": 0.3459300994873047,
+        "y": 0.3459300398826599,
+        "z": 0.34592998027801514
+      },
+      "solid": false,
+      "missingScripts": 0
+    },
+    {
+      "id": "Kickable Throwable Props/_Presets/KickProp_Small_Preset",
+      "name": "KickProp_Small_Preset",
+      "category": "Throwables",
+      "group": "_Presets",
+      "boundsCenter": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "boundsSize": {
+        "x": 0.5049190521240234,
+        "y": 0.5049194097518921,
+        "z": 0.5049195289611816
+      },
+      "solid": false,
+      "missingScripts": 0
+    },
+    {
+      "id": "Kickable Throwable Props/_Presets/ThrowProp_Light_Preset",
+      "name": "ThrowProp_Light_Preset",
+      "category": "Throwables",
+      "group": "_Presets",
+      "boundsCenter": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "boundsSize": {
+        "x": 0.06924629211425781,
+        "y": 0.2567204236984253,
+        "z": 0.06924629211425781
+      },
+      "solid": false,
+      "missingScripts": 0
+    }
+  ],
+  "layers": [
+    "Default",
+    "TransparentFX",
+    "Ignore Raycast",
+    "Player",
+    "Water",
+    "UI",
+    "Hitreg",
+    "Level",
+    "DynamicProp",
+    "PlayerInteract",
+    "Enemy",
+    "HitregEnemy",
+    "PostProcess",
+    "HairLayer",
+    "CoverParkourOnly",
+    "SurfaceMesh",
+    "CinematicSpace",
+    "WaterPhysics",
+    "WaterSurface",
+    "StairCollider",
+    "ContextualCollider",
+    "EnemyInteract",
+    "ContextualBoundary",
+    "DynamicObject",
+    "Customer",
+    "CustomerInteract",
+    "HitregEnemyInteract",
+    "DestructionLayer",
+    "DestructableInteract",
+    "TrafficNPCLayer",
+    "DynamicInteract",
+    ""
+  ],
+  "tags": [
+    "GTag_Cover",
+    "level_Floor",
+    "Animal",
+    "GTag_Enemy",
+    "GTag_PushOver",
+    "GTag_NoStep",
+    "car"
+  ],
+  "steamAudioVersion": "4.6.0",
+  "steamworksVersion": "2024.8.0",
+  "steamAppId": 3639070,
+  "modApi": 1
+}
