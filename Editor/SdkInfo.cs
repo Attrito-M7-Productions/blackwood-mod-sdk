@@ -26,6 +26,15 @@ namespace Blackwood.ModSdk.Editor
         public int[] enemyPoolInitial = new int[0];
         public int[] weaponInitial = new int[0];
         public int[] weaponMax = new int[0];
+        public string[] weaponSlots = new string[0];   // per weapon: "primary" or "secondary" (empty = unknown, older SDK data)
+        public int[] weaponMagazine = new int[0];      // rounds per magazine
+        public string[] weaponIds = new string[0];       // per weapon: the id attachments list as compatible
+        public string[] weaponSockets = new string[0];   // per weapon: its attachment sockets, comma separated
+        public string[] weaponDefaults = new string[0];  // per weapon: default attachments "Sight=id;Muzzle=id"
+        public string[] attachmentIds = new string[0];   // the game's attachments, same order in each
+        public string[] attachmentNames = new string[0];
+        public string[] attachmentTypes = new string[0]; // Sight, Flashlight, Laser, Foregrip, Muzzle, Barrel, Magazine, Stock
+        public string[] attachmentWeapons = new string[0]; // comma separated weapon ids it fits, "" = every gun
         public int[] meleeInitial = new int[0];
         public int[] meleeMax = new int[0];
 
@@ -48,6 +57,19 @@ namespace Blackwood.ModSdk.Editor
             public Vector3 boundsSize;
             public bool solid;           // blocks movement in the game: its placeholder counts for the NavMesh bake
             public int missingScripts;   // already broken in the game itself
+            public string preview;       // editor-only look-alike mesh in the package's Previews folder ("" = box)
+            public string[] previewMaterials; // its materials, submesh order
+        }
+
+
+        /// <summary>The package's asset path ("Packages/com.blkwd.modsdk"), for loading the assets it ships.</summary>
+        public static string PackageAssetPath
+        {
+            get
+            {
+                var pi = UnityEditor.PackageManager.PackageInfo.FindForAssembly(typeof(SdkInfo).Assembly);
+                return pi != null ? pi.assetPath : null;
+            }
         }
 
         static SdkInfo cached;

@@ -203,6 +203,7 @@ namespace Blackwood.ModSdk.Editor
             }
 
             CheckEnemyPresets(presets, info, issues);
+            issues.AddRange(CheckRules(def.rules, info, defPath));
 
             // anything the mod uses from outside its folder gets copied into the mod's bundle
             var outside = new HashSet<string>();
@@ -218,6 +219,86 @@ namespace Blackwood.ModSdk.Editor
                     $"{outside.Count} asset(s) outside the mod folder are used and will be copied into the bundle (first: {outside.First()}). " +
                     "Move them into the mod folder if they are yours.");
 
+            return issues;
+        }
+
+        /// <summary>The mod's rules (Mod Rules window): weapons and melee items this game has, in the right slots.</summary>
+        public static List<Issue> CheckRules(ModRules rules, SdkInfo info, string path = null)
+        {
+            var issues = new List<Issue>();
+            void Add(Severity s, string code, string msg) => issues.Add(new Issue(s, code, msg, path));
+            if (rules == null) return issues;
+            if (rules.difficulty < -1 || rules.difficulty > 3)
+                Add(Severity.Error, "RULES_DIFFICULTY", $"Difficulty {rules.difficulty} doesn't exist. Pick one in Mod Rules (or the player's own).");
+            var c = rules.combat;
+            if (c != null)
+            {
+                foreach (var (v, what) in new[] { (c.playerDamageTaken, "Damage to the player"), (c.enemyDamageTaken, "Damage to enemies") })
+                    if (v < ModRules.CombatRules.Min || v > ModRules.CombatRules.Max)
+                        Add(Severity.Error, "RULES_DAMAGE", $"{what} x{v} is out of range: {ModRules.CombatRules.Min}-{ModRules.CombatRules.Max}.");
+            }
+
+            var p = rules.player;
+            if (p != null)
+            {
+                if (p.health == 0 || p.health > 100 || p.health < -1)
+                    Add(Severity.Error, "RULES_HEALTH", $"Starting health {p.health} is out of range: 1-100, or the game's (full).");
+                if (p.armor > 200 || p.armor < -1)
+                    Add(Severity.Error, "RULES_ARMOR", $"Starting armor {p.armor} is out of range: 0-200, or the game's.");
+                if (p.health > 0 && p.health < 25 && p.regen == ModRules.PlayerRules.RegenOff)
+                    Add(Severity.Warning, "RULES_LOW_HEALTH", $"The player starts on {p.health} health with no regeneration: one or two hits end the run.");
+            }
+
+            var l = rules.loadout;
+            if (l == null || !l.enabled) return issues;
+
+            var names = info.weaponNames ?? new string[0];
+            string SlotOf(string w)
+            {
+                int i = Array.IndexOf(names, w);
+                return i >= 0 && info.weaponSlots != null && i < info.weaponSlots.Length ? info.weaponSlots[i] : "";
+            }
+            void Slot(string label, string mode, string weapon, string want)
+            {
+                if (mode != ModRules.LoadoutRules.Weapon) return;
+                if (string.IsNullOrEmpty(weapon)) { Add(Severity.Error, "RULES_WEAPON_UNKNOWN", $"The {label} slot is set to a weapon but none is picked."); return; }
+                if (Array.IndexOf(names, weapon) < 0) { Add(Severity.Error, "RULES_WEAPON_UNKNOWN", $"{label} weapon '{weapon}' isn't one of the game's weapons. Pick one from the list."); return; }
+                var slot = SlotOf(weapon);
+                if (!string.IsNullOrEmpty(slot) && slot != want)
+                    Add(Severity.Error, "RULES_WEAPON_SLOT", $"'{weapon}' is a {slot} weapon, it can't go in the {label} slot (the game would put it in the {slot} slot instead).");
+            }
+            Slot("primary", l.primary, l.primaryWeapon, "primary");
+            Slot("secondary", l.secondary, l.secondaryWeapon, "secondary");
+
+            void Attach(string label, string mode, string weapon, ModRules.Attachments att)
+            {
+                if (att == null || mode != ModRules.LoadoutRules.Weapon) return;
+                int w = AttachmentCatalog.Weapon(info, weapon);
+                if (w < 0) return;   // the weapon itself is already reported
+                foreach (var s in ModRules.Attachments.Slots)
+                {
+                    var id = att.Get(s.slot);
+                    if (string.IsNullOrEmpty(id) || id == ModRules.Attachments.NoneId) continue;
+                    if (Array.IndexOf(info.attachmentIds ?? new string[0], id) < 0)
+                    { Add(Severity.Error, "RULES_ATTACHMENT_UNKNOWN", $"{label} {s.label}: attachment '{id}' isn't one of the game's."); continue; }
+                    if (!AttachmentCatalog.HasSocket(info, w, s.socket))
+                    { Add(Severity.Error, "RULES_ATTACHMENT_FIT", $"{label} {s.label}: '{weapon}' has no {s.label.ToLowerInvariant()} slot."); continue; }
+                    if (!AttachmentCatalog.Fitting(info, w, s.types).Exists(i => info.attachmentIds[i] == id))
+                        Add(Severity.Error, "RULES_ATTACHMENT_FIT", $"{label} {s.label}: '{AttachmentCatalog.Name(info, id)}' doesn't fit '{weapon}' there.");
+                }
+            }
+            Attach("Primary", l.primary, l.primaryWeapon, l.primaryAttachments);
+            Attach("Secondary", l.secondary, l.secondaryWeapon, l.secondaryAttachments);
+            if (!string.IsNullOrEmpty(l.melee) && Array.IndexOf(info.meleeItemNames ?? new string[0], l.melee) < 0)
+                Add(Severity.Error, "RULES_MELEE_UNKNOWN", $"Melee item '{l.melee}' isn't one of the game's melee items.");
+
+            bool noPrimary = l.primary == ModRules.LoadoutRules.None, noSecondary = l.secondary == ModRules.LoadoutRules.None;
+            if (noPrimary && noSecondary && string.IsNullOrEmpty(l.melee))
+                Add(Severity.Info, "RULES_UNARMED", "The player starts with no weapons at all. Fine for a melee or pickup-only map; place weapon pickups otherwise.");
+            if ((l.startWith == ModRules.LoadoutRules.StartPrimary && noPrimary) || (l.startWith == ModRules.LoadoutRules.StartSecondary && noSecondary))
+                Add(Severity.Warning, "RULES_START_EMPTY", $"The player starts with the {l.startWith} weapon in hand, but that slot is empty: they start holstered.");
+            if (l.ammo == ModRules.LoadoutRules.AmmoAmount && ((!noPrimary && l.primaryAmmo <= 0) || (!noSecondary && l.secondaryAmmo <= 0)))
+                Add(Severity.Warning, "RULES_NO_RESERVE", "A weapon starts with no reserve ammo: only its loaded magazine, then pickups.");
             return issues;
         }
 
@@ -298,7 +379,8 @@ namespace Blackwood.ModSdk.Editor
             foreach (var m in r.sharedMaterials)
             {
                 if (m == null || m.shader == null || !m.shader.name.StartsWith("HDRP/", StringComparison.Ordinal) || !m.HasProperty("_BaseColor")) continue;
-                if (AssetDatabase.GetAssetPath(m).StartsWith(ProjectSetup.SdkAssetsFolder + "/", StringComparison.Ordinal)) continue;
+                var mp = AssetDatabase.GetAssetPath(m);
+                if (mp.StartsWith(ProjectSetup.SdkAssetsFolder + "/", StringComparison.Ordinal) || mp.StartsWith("Packages/", StringComparison.Ordinal)) continue;   // placeholders' look-alikes too
                 if (m.HasProperty("_BaseColorMap") && m.GetTexture("_BaseColorMap") != null) continue;
                 var c = m.GetColor("_BaseColor");
                 if (0.2126f * c.r + 0.7152f * c.g + 0.0722f * c.b > 0.85f) white.Add(m);
@@ -816,7 +898,7 @@ namespace Blackwood.ModSdk.Editor
                 }
                 if (so.FindProperty("_SpawnWeaponModConfig")?.objectReferenceValue != null)
                     issues.Add(new Issue(Severity.Error, "PICKUP_ATTACHMENTS",
-                        $"Weapon pickup '{where}' has a weapon mod config. Mods can't set attachments yet; clear it and the gun comes with its default setup.", path));
+                        $"Weapon pickup '{where}' has a weapon mod config. Pickups can't carry attachments; clear it and the gun comes with its default setup (a fitted gun can be set in Mod Rules > Attachments for the starting loadout).", path));
                 count[w] = count.TryGetValue(w, out var n) ? n + 1 : 1;
             }
 

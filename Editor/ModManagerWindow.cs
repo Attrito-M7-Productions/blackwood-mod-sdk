@@ -78,6 +78,7 @@ namespace Blackwood.ModSdk.Editor
             using (new EditorGUILayout.HorizontalScope())
             {
                 if (GUILayout.Button("Edit definition")) Selection.activeObject = selected;
+                if (GUILayout.Button(new GUIContent("Rules", "Starting loadout, ammo and difficulty for this mod's run"))) ModRulesWindow.Open(selected);
                 if (GUILayout.Button("Validate")) { issues = ModValidator.Validate(selected); status = Summary(issues); }
                 if (GUILayout.Button("Build")) DoBuild(false);
             }

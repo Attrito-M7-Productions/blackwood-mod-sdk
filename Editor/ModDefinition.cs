@@ -62,6 +62,9 @@ namespace Blackwood.ModSdk.Editor
         // definition is the one asset in the mod folder that never goes into the built mod.
         [HideInInspector] public WaveKitSettings waveKit = new WaveKitSettings();
 
+        // game settings the mod changes for its run (edited in Blackwood Mod SDK > Mod Rules), written into mod.json
+        [HideInInspector] public ModRules rules = new ModRules();
+
         public enum ModCategory { Auto, CustomMission, WaveBasedMission, Map, Other }
 
         /// <summary>mod.json's category ("missions", "waves", "maps", "others"); usesMission = the level has a mission coordinator.</summary>

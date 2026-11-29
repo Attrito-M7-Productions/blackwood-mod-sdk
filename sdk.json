@@ -1,9 +1,9 @@
 {
-  "sdkVersion": "0.18.6",
+  "sdkVersion": "0.18.7",
   "gameVersion": "0.1.0",
   "unityVersion": "6000.5.3f1",
-  "stubSha256": "139162f96f961edf91423bdfaa2be1566f113fdbd74e49c14658b89efad09af2",
-  "builtUtc": "2026-11-26T12:05:39Z",
+  "stubSha256": "d8ec9353784999c49af63f9ebc79f57471512ac313dbf8aab7db61d6c95496fa",
+  "builtUtc": "2026-11-29T12:41:28Z",
   "enemyPoolTypes": [
     "Default Enemy"
   ],
@@ -79,6 +79,373 @@
     10,
     10
   ],
+  "weaponSlots": [
+    "secondary",
+    "primary",
+    "primary",
+    "primary",
+    "primary",
+    "secondary",
+    "primary",
+    "primary",
+    "secondary",
+    "primary",
+    "secondary",
+    "primary",
+    "primary",
+    "secondary",
+    "secondary",
+    "primary",
+    "primary"
+  ],
+  "weaponMagazine": [
+    17,
+    30,
+    6,
+    33,
+    30,
+    6,
+    10,
+    30,
+    15,
+    30,
+    17,
+    30,
+    33,
+    6,
+    6,
+    30,
+    30
+  ],
+  "weaponIds": [
+    "445d1a3d7795b7f4f9798a6b02d65359",
+    "8421e808efebcb04a91f4a837afae24a",
+    "405154914b432604baaec846477c5a11",
+    "5d613f29428e603448c0d5d89daf61bd",
+    "40b3c4de0e84ff34bb07ce4cca811707",
+    "f0ff57b8dfb71994a9643c2ee8d0c4f0",
+    "2babe5e9affe5044b81b2f7e5f92e089",
+    "Specialitem_AR7",
+    "2b96c8d4baf536940a49b4bad5fec15a",
+    "dceae1c41837b42439fef1c9b75ec87e",
+    "Specialitem_SpectVanguard",
+    "Specialitem_mk18BM",
+    "Specialitem_specter300BM",
+    "f2f325eccc7597748a2a0da01fe7a87f",
+    "Specialitem_Anaconda357BM",
+    "5181348100e7a2c40917d51adc99a739",
+    "Specialitem_mp5BM"
+  ],
+  "weaponSockets": [
+    "Muzzle,RailFrontBottom,RailRearTop,Magazine",
+    "Barrel,Stock,Muzzle,Foregrip,RailFrontRight,RailFrontLeft,RailFrontTop,RailFrontBottom,RailRearTop,Magazine",
+    "Stock,Muzzle,RailFrontLeft,RailRearTop",
+    "Stock,Muzzle,Foregrip,RailFrontRight,RailFrontLeft,RailFrontTop,RailRearTop",
+    "Muzzle,Foregrip,RailFrontRight,RailFrontLeft,RailFrontTop,RailFrontBottom,RailRearTop",
+    "Muzzle,RailRearTop,Stock",
+    "Stock,Muzzle,RailFrontRight,RailFrontLeft,RailRearTop",
+    "Stock,Muzzle,Foregrip,RailFrontRight,RailFrontLeft,RailFrontTop,RailFrontBottom,RailRearTop,Magazine",
+    "Muzzle,RailFrontBottom,RailRearTop,Magazine",
+    "Barrel,Stock,Muzzle,Foregrip,RailFrontRight,RailFrontLeft,RailFrontTop,RailFrontBottom,RailRearTop,Magazine",
+    "Muzzle,RailFrontBottom,RailRearTop,Magazine",
+    "Barrel,Stock,Muzzle,Foregrip,RailFrontRight,RailFrontLeft,RailFrontTop,RailFrontBottom,RailRearTop,Magazine",
+    "Stock,Muzzle,Foregrip,RailFrontRight,RailFrontLeft,RailFrontTop,RailRearTop",
+    "Muzzle",
+    "RailFrontBottom,RailRearTop",
+    "Muzzle,Stock,Barrel,RailFrontLeft,RailFrontRight,Foregrip",
+    "Muzzle,Stock,Barrel,RailFrontLeft,RailFrontRight,Foregrip,RailRearTop"
+  ],
+  "weaponDefaults": [
+    "Magazine=MAGAZINEGLOCKPISTOLDEFAULTMAGAZINE",
+    "Sight=SIGHTMK18RIFLEDEFAULTIRONSIGHT;Barrel=BARRELMK18RIFLEHANDGUARD1;Stock=STOCKMK18ARDEFAULTSTOCK;Magazine=MAGAZINEMK18RIFLEDEFAULTMAGAZINE",
+    "Stock=STOCKBENELLISHOTGUNDEFAULTSTOCK",
+    "Sight=SIGHTSBANSHEE300RIFLEDEFAULTIRONSIGHT;Stock=STOCKUNIARSTOCK3",
+    "",
+    "Stock=STOCKALASKANPISTOLGRIPDEFAULT",
+    "Stock=STOCKKS12SHTGUNDEFAULTSTOCK",
+    "Stock=STOCKHK417ARDEFAULTSTOCK",
+    "Magazine=MAGAZINEP30LPISTOLDEFAULTMAGAZINE",
+    "Sight=SIGHTVXVIRTUSRIFLEDEFAULTIRONSIGHT;Barrel=BARRELVXVIRTUSRIFLEHANDGUARD1;Stock=STOCKVXVIRTUSRIFLESTOCK1;Magazine=MAGAZINEMCXVRIFLEDEFAULTMAGAZINE",
+    "Magazine=MAGAZINEGLOCKPISTOLVANGUARDMAGAZINE",
+    "Sight=SIGHTMK18RIFLEDEFAULTIRONSIGHT;Barrel=BARRELMK18RIFLEHANDGUARD1;Stock=STOCKMK18ARDEFAULTSTOCK;Magazine=MAGAZINEMK18RIFLEDEFAULTMAGAZINE",
+    "Sight=SIGHTSBANSHEE300RIFLEDEFAULTIRONSIGHT;Stock=STOCKUNIARSTOCK3",
+    "",
+    "",
+    "Barrel=BARRELMP5RIFLEHANDGUARD1;Stock=STOCKMP5RIFLESTOCK1",
+    "Barrel=BARRELMP5RIFLEHANDGUARD1;Stock=STOCKMP5RIFLESTOCK1"
+  ],
+  "attachmentIds": [
+    "SIGHTUNIRIFLESIGHT1",
+    "SIGHTUNIRIFLESIGHT2",
+    "SIGHTUNIRIFLESIGHT3",
+    "SIGHTUNIRIFLESIGHT4",
+    "SIGHTUNIRIFLESIGHT5",
+    "SIGHTUNIRIFLESIGHT6",
+    "MUZZLEUNIPISTOLFLASHHIDER1",
+    "MUZZLEUNIPISTOLSUPPRESSOR1",
+    "RAILUNIPISTOLFLASH1",
+    "RAILUNIPISTOLLASER1",
+    "FLASHLIGHTUNIRIFLEFLASH1",
+    "FLASHLIGHTUNIRIFLEFLASH2",
+    "RAILUNIRIFLELASER1",
+    "FOREGRIPUNIRIFLEFOREGRIP1",
+    "FOREGRIPUNIRIFLEFOREGRIP2",
+    "FOREGRIPUNIRIFLEFOREGRIP3",
+    "FOREGRIPUNIRIFLEFOREGRIP4",
+    "MUZZLEUNISHTGUNMUZZLEBREAK1",
+    "MUZZLEUNISHTGUNSUPPRESSOR1",
+    "STOCKHK417ARDEFAULTSTOCK",
+    "STOCKMK18ARDEFAULTSTOCK",
+    "STOCKUNIARSTOCK1",
+    "STOCKUNIARSTOCK2",
+    "STOCKUNIARSTOCK3",
+    "MUZZLEUNIARFLASHHIDER1",
+    "MUZZLEUNIARMUZZLEBREAK1",
+    "MUZZLEUNIARSUPPRESSOR1",
+    "MUZZLEUNIARSUPPRESSOR2",
+    "MUZZLEUNIARSUPPRESSOR3",
+    "SIGHTMK18RIFLEDEFAULTIRONSIGHT",
+    "BARRELMK18RIFLEHANDGUARD1",
+    "BARRELMK18RIFLEHANDGUARD2",
+    "MUZZLEKS12SHTGUNMUZZLEBREAK1",
+    "STOCKKS12SHTGUNDEFAULTSTOCK",
+    "STOCKKS12SHTGUNSTOCK1",
+    "MUZZLEGLOCK34PISTOLFLASHHIDER1",
+    "MUZZLEGLOCK34PISTOLSUPPRESSOR1",
+    "SIGHTCLOCKPISTOLSIGHT1",
+    "STOCKBENELLISHOTGUNDEFAULTSTOCK",
+    "STOCKBENELLISHOTGUNSTOCK1",
+    "STOCKALASKANPISTOLGRIP1",
+    "STOCKALASKANPISTOLGRIP2",
+    "SIGHTSBANSHEE300RIFLEDEFAULTIRONSIGHT",
+    "MAGAZINEMK18RIFLEDEFAULTMAGAZINE",
+    "MAGAZINEMK18RIFLEEXTENDEDMAGAZINE",
+    "MAGAZINEGLOCKPISTOLDEFAULTMAGAZINE",
+    "MAGAZINEGLOCKPISTOLEXTENDEDMAGAZINE",
+    "STOCKALASKANPISTOLGRIPDEFAULT",
+    "SIGHTUNIPISTOLSIGHT1",
+    "MUZZLESRP3LCOMPENSATOR1",
+    "MAGAZINEP30LPISTOLEXTENDEDMAGAZINE",
+    "MAGAZINEP30LPISTOLDEFAULTMAGAZINE",
+    "BARRELVXVIRTUSRIFLEHANDGUARD1",
+    "BARRELVXVIRTUSRIFLEHANDGUARD2",
+    "BARRELVXVIRTUSRIFLEHANDGUARD3",
+    "MAGAZINEMCXVRIFLEDEFAULTMAGAZINE",
+    "SIGHTVXVIRTUSRIFLEDEFAULTIRONSIGHT",
+    "STOCKVXVIRTUSRIFLESTOCK1",
+    "STOCKVXVIRTUSRIFLESTOCK2",
+    "STOCKVXVIRTUSRIFLESTOCK3",
+    "MAGAZINEGLOCKPISTOLVANGUARDMAGAZINE",
+    "STOCKMP5RIFLESTOCK1",
+    "STOCKMP5RIFLESTOCK2",
+    "STOCKMP5RIFLESTOCK3",
+    "BARRELMP5RIFLEHANDGUARD1",
+    "BARRELMP5RIFLEHANDGUARD2"
+  ],
+  "attachmentNames": [
+    "BoxHolo-X2",
+    "Prism-1X",
+    "SerpentRD",
+    "Holo-X3",
+    "Prism-4X",
+    "Talon16",
+    "HG FH2",
+    "HG VantaSup9SDX",
+    "FL Raillight1S",
+    "LumaLaserLS9",
+    "FL LAM321",
+    "FL LumaTT1",
+    "LB DualBeamA3",
+    "Foregrip CQB",
+    "Foregrip TAC",
+    "Foregrip ANG",
+    "Foregrip STB",
+    "SG Cinder MB12",
+    "SG VantaSup12SD",
+    "AR Stock 762D",
+    "AR Stock MIL",
+    "AR Stock CQB",
+    "AR Stock SR7DMR",
+    "AR Stock PDW",
+    "Cinder FH5",
+    "Cinder MB5",
+    "VantaSup762SD",
+    "VantaSup556K",
+    "VantaSup556SD",
+    "DV18S Iron Sight",
+    "DV18S HG1",
+    "DV18S HG2",
+    "KS12 MB1",
+    "KS12 DefBS",
+    "KS12 KOR12 BS",
+    "SP34 Flash Hider",
+    "SP34 Supp",
+    "SP34 OpenRef",
+    "BNM4 DefStock",
+    "Stock Benelli M4A",
+    "RM454 Grip V1",
+    "RM454 Grip V2",
+    "CMT300 Iron Sight",
+    "DV18S Mag 20R",
+    "DV18S Mag 32EX",
+    "SP34 Mag 17R",
+    "SP34 Mag 24EX",
+    "RM454 DefGrip",
+    "HG VX06",
+    "SRP3-L Comp",
+    "SRP3-L Mag 32EX",
+    "SRP3-L Mag 15R",
+    "VX Virtus HG1",
+    "VX Virtus HG2",
+    "VX Virtus HG3",
+    "VX Virtus Mag 30R",
+    "VX Virtus Iron Sight",
+    "VX Virtus BS1",
+    "VX Virtus BS2",
+    "VX Virtus BS3",
+    "SP34 Mag 23R",
+    "MP5 BS1",
+    "MP5 BS2",
+    "MP5 BS3",
+    "MP5 HG1",
+    "MP5 HG2"
+  ],
+  "attachmentTypes": [
+    "Sight",
+    "Sight",
+    "Sight",
+    "Sight",
+    "Sight",
+    "Sight",
+    "Muzzle",
+    "Muzzle",
+    "Flashlight",
+    "Laser",
+    "Flashlight",
+    "Flashlight",
+    "Laser",
+    "Foregrip",
+    "Foregrip",
+    "Foregrip",
+    "Foregrip",
+    "Muzzle",
+    "Muzzle",
+    "Stock",
+    "Stock",
+    "Stock",
+    "Stock",
+    "Stock",
+    "Muzzle",
+    "Muzzle",
+    "Muzzle",
+    "Muzzle",
+    "Muzzle",
+    "Sight",
+    "Barrel",
+    "Barrel",
+    "Muzzle",
+    "Stock",
+    "Stock",
+    "Muzzle",
+    "Muzzle",
+    "Sight",
+    "Stock",
+    "Stock",
+    "Stock",
+    "Stock",
+    "Sight",
+    "Magazine",
+    "Magazine",
+    "Magazine",
+    "Magazine",
+    "Stock",
+    "Sight",
+    "Muzzle",
+    "Magazine",
+    "Magazine",
+    "Barrel",
+    "Barrel",
+    "Barrel",
+    "Magazine",
+    "Sight",
+    "Stock",
+    "Stock",
+    "Stock",
+    "Magazine",
+    "Stock",
+    "Stock",
+    "Stock",
+    "Barrel",
+    "Barrel"
+  ],
+  "attachmentWeapons": [
+    "5d613f29428e603448c0d5d89daf61bd,40b3c4de0e84ff34bb07ce4cca811707,8421e808efebcb04a91f4a837afae24a,Specialitem_AR7,405154914b432604baaec846477c5a11,2babe5e9affe5044b81b2f7e5f92e089,dceae1c41837b42439fef1c9b75ec87e,Specialitem_mk18BM,Specialitem_specter300BM,Specialitem_Anaconda357BM,5181348100e7a2c40917d51adc99a739,Specialitem_mp5BM",
+    "5d613f29428e603448c0d5d89daf61bd,40b3c4de0e84ff34bb07ce4cca811707,8421e808efebcb04a91f4a837afae24a,Specialitem_AR7,405154914b432604baaec846477c5a11,2babe5e9affe5044b81b2f7e5f92e089,dceae1c41837b42439fef1c9b75ec87e,Specialitem_mk18BM,Specialitem_specter300BM,Specialitem_Anaconda357BM,5181348100e7a2c40917d51adc99a739,Specialitem_mp5BM",
+    "5d613f29428e603448c0d5d89daf61bd,40b3c4de0e84ff34bb07ce4cca811707,8421e808efebcb04a91f4a837afae24a,Specialitem_AR7,405154914b432604baaec846477c5a11,2babe5e9affe5044b81b2f7e5f92e089,dceae1c41837b42439fef1c9b75ec87e,Specialitem_mk18BM,Specialitem_specter300BM,Specialitem_Anaconda357BM,5181348100e7a2c40917d51adc99a739,Specialitem_mp5BM",
+    "5d613f29428e603448c0d5d89daf61bd,40b3c4de0e84ff34bb07ce4cca811707,8421e808efebcb04a91f4a837afae24a,Specialitem_AR7,405154914b432604baaec846477c5a11,2babe5e9affe5044b81b2f7e5f92e089,dceae1c41837b42439fef1c9b75ec87e,Specialitem_mk18BM,Specialitem_specter300BM,Specialitem_Anaconda357BM,5181348100e7a2c40917d51adc99a739,Specialitem_mp5BM",
+    "5d613f29428e603448c0d5d89daf61bd,40b3c4de0e84ff34bb07ce4cca811707,8421e808efebcb04a91f4a837afae24a,Specialitem_AR7,405154914b432604baaec846477c5a11,2babe5e9affe5044b81b2f7e5f92e089,dceae1c41837b42439fef1c9b75ec87e,Specialitem_mk18BM,Specialitem_specter300BM,5181348100e7a2c40917d51adc99a739,Specialitem_mp5BM",
+    "5d613f29428e603448c0d5d89daf61bd,40b3c4de0e84ff34bb07ce4cca811707,8421e808efebcb04a91f4a837afae24a,Specialitem_AR7,405154914b432604baaec846477c5a11,2babe5e9affe5044b81b2f7e5f92e089,dceae1c41837b42439fef1c9b75ec87e,Specialitem_mk18BM,Specialitem_specter300BM,5181348100e7a2c40917d51adc99a739,Specialitem_mp5BM",
+    "445d1a3d7795b7f4f9798a6b02d65359,f0ff57b8dfb71994a9643c2ee8d0c4f0,Specialitem_SpectVanguard",
+    "445d1a3d7795b7f4f9798a6b02d65359,f0ff57b8dfb71994a9643c2ee8d0c4f0,Specialitem_SpectVanguard,2b96c8d4baf536940a49b4bad5fec15a,f2f325eccc7597748a2a0da01fe7a87f",
+    "445d1a3d7795b7f4f9798a6b02d65359,f0ff57b8dfb71994a9643c2ee8d0c4f0,2b96c8d4baf536940a49b4bad5fec15a,Specialitem_SpectVanguard,Specialitem_Anaconda357BM",
+    "445d1a3d7795b7f4f9798a6b02d65359,f0ff57b8dfb71994a9643c2ee8d0c4f0,2b96c8d4baf536940a49b4bad5fec15a,Specialitem_SpectVanguard,Specialitem_Anaconda357BM",
+    "5d613f29428e603448c0d5d89daf61bd,40b3c4de0e84ff34bb07ce4cca811707,8421e808efebcb04a91f4a837afae24a,Specialitem_AR7,405154914b432604baaec846477c5a11,2babe5e9affe5044b81b2f7e5f92e089,dceae1c41837b42439fef1c9b75ec87e,Specialitem_mk18BM,Specialitem_specter300BM,Specialitem_Anaconda357BM,5181348100e7a2c40917d51adc99a739,Specialitem_mp5BM",
+    "5d613f29428e603448c0d5d89daf61bd,40b3c4de0e84ff34bb07ce4cca811707,8421e808efebcb04a91f4a837afae24a,Specialitem_AR7,405154914b432604baaec846477c5a11,2babe5e9affe5044b81b2f7e5f92e089,dceae1c41837b42439fef1c9b75ec87e,Specialitem_mk18BM,Specialitem_specter300BM,Specialitem_Anaconda357BM,5181348100e7a2c40917d51adc99a739,Specialitem_mp5BM",
+    "5d613f29428e603448c0d5d89daf61bd,40b3c4de0e84ff34bb07ce4cca811707,8421e808efebcb04a91f4a837afae24a,Specialitem_AR7,405154914b432604baaec846477c5a11,2babe5e9affe5044b81b2f7e5f92e089,dceae1c41837b42439fef1c9b75ec87e,Specialitem_mk18BM,Specialitem_specter300BM,Specialitem_Anaconda357BM,5181348100e7a2c40917d51adc99a739,Specialitem_mp5BM",
+    "5d613f29428e603448c0d5d89daf61bd,40b3c4de0e84ff34bb07ce4cca811707,8421e808efebcb04a91f4a837afae24a,Specialitem_AR7,dceae1c41837b42439fef1c9b75ec87e,Specialitem_mk18BM,Specialitem_specter300BM,5181348100e7a2c40917d51adc99a739,Specialitem_mp5BM",
+    "5d613f29428e603448c0d5d89daf61bd,40b3c4de0e84ff34bb07ce4cca811707,8421e808efebcb04a91f4a837afae24a,Specialitem_AR7,dceae1c41837b42439fef1c9b75ec87e,Specialitem_mk18BM,Specialitem_specter300BM,5181348100e7a2c40917d51adc99a739,Specialitem_mp5BM",
+    "5d613f29428e603448c0d5d89daf61bd,40b3c4de0e84ff34bb07ce4cca811707,8421e808efebcb04a91f4a837afae24a,Specialitem_AR7,dceae1c41837b42439fef1c9b75ec87e,Specialitem_mk18BM,Specialitem_specter300BM,5181348100e7a2c40917d51adc99a739,Specialitem_mp5BM",
+    "5d613f29428e603448c0d5d89daf61bd,40b3c4de0e84ff34bb07ce4cca811707,8421e808efebcb04a91f4a837afae24a,Specialitem_AR7,dceae1c41837b42439fef1c9b75ec87e,Specialitem_mk18BM,Specialitem_specter300BM,5181348100e7a2c40917d51adc99a739,Specialitem_mp5BM",
+    "405154914b432604baaec846477c5a11,2babe5e9affe5044b81b2f7e5f92e089",
+    "405154914b432604baaec846477c5a11,2babe5e9affe5044b81b2f7e5f92e089",
+    "8421e808efebcb04a91f4a837afae24a,Specialitem_AR7,5d613f29428e603448c0d5d89daf61bd,Specialitem_mk18BM,Specialitem_specter300BM",
+    "8421e808efebcb04a91f4a837afae24a,Specialitem_AR7,5d613f29428e603448c0d5d89daf61bd,Specialitem_mk18BM,Specialitem_specter300BM",
+    "8421e808efebcb04a91f4a837afae24a,Specialitem_AR7,5d613f29428e603448c0d5d89daf61bd,Specialitem_mk18BM,Specialitem_specter300BM",
+    "8421e808efebcb04a91f4a837afae24a,Specialitem_AR7,5d613f29428e603448c0d5d89daf61bd,Specialitem_mk18BM,Specialitem_specter300BM",
+    "8421e808efebcb04a91f4a837afae24a,Specialitem_AR7,5d613f29428e603448c0d5d89daf61bd,Specialitem_mk18BM,Specialitem_specter300BM",
+    "5d613f29428e603448c0d5d89daf61bd,40b3c4de0e84ff34bb07ce4cca811707,8421e808efebcb04a91f4a837afae24a,Specialitem_AR7,dceae1c41837b42439fef1c9b75ec87e,Specialitem_specter300BM,Specialitem_mk18BM,5181348100e7a2c40917d51adc99a739,Specialitem_mp5BM",
+    "5d613f29428e603448c0d5d89daf61bd,40b3c4de0e84ff34bb07ce4cca811707,8421e808efebcb04a91f4a837afae24a,Specialitem_AR7,dceae1c41837b42439fef1c9b75ec87e,Specialitem_specter300BM,Specialitem_mk18BM,5181348100e7a2c40917d51adc99a739,Specialitem_mp5BM",
+    "5d613f29428e603448c0d5d89daf61bd,40b3c4de0e84ff34bb07ce4cca811707,8421e808efebcb04a91f4a837afae24a,Specialitem_AR7,dceae1c41837b42439fef1c9b75ec87e,Specialitem_specter300BM,Specialitem_mk18BM,5181348100e7a2c40917d51adc99a739,Specialitem_mp5BM",
+    "5d613f29428e603448c0d5d89daf61bd,40b3c4de0e84ff34bb07ce4cca811707,8421e808efebcb04a91f4a837afae24a,Specialitem_AR7,dceae1c41837b42439fef1c9b75ec87e,Specialitem_specter300BM,Specialitem_mk18BM,5181348100e7a2c40917d51adc99a739,Specialitem_mp5BM",
+    "5d613f29428e603448c0d5d89daf61bd,40b3c4de0e84ff34bb07ce4cca811707,8421e808efebcb04a91f4a837afae24a,Specialitem_AR7,dceae1c41837b42439fef1c9b75ec87e,Specialitem_specter300BM,Specialitem_mk18BM,5181348100e7a2c40917d51adc99a739,Specialitem_mp5BM",
+    "8421e808efebcb04a91f4a837afae24a,Specialitem_mk18BM",
+    "8421e808efebcb04a91f4a837afae24a,Specialitem_mk18BM",
+    "8421e808efebcb04a91f4a837afae24a,Specialitem_mk18BM",
+    "2babe5e9affe5044b81b2f7e5f92e089",
+    "2babe5e9affe5044b81b2f7e5f92e089",
+    "2babe5e9affe5044b81b2f7e5f92e089",
+    "445d1a3d7795b7f4f9798a6b02d65359",
+    "445d1a3d7795b7f4f9798a6b02d65359,2b96c8d4baf536940a49b4bad5fec15a,Specialitem_SpectVanguard",
+    "445d1a3d7795b7f4f9798a6b02d65359,Specialitem_SpectVanguard",
+    "405154914b432604baaec846477c5a11",
+    "405154914b432604baaec846477c5a11",
+    "f0ff57b8dfb71994a9643c2ee8d0c4f0",
+    "f0ff57b8dfb71994a9643c2ee8d0c4f0",
+    "5d613f29428e603448c0d5d89daf61bd,Specialitem_specter300BM",
+    "8421e808efebcb04a91f4a837afae24a,dceae1c41837b42439fef1c9b75ec87e,Specialitem_mk18BM",
+    "8421e808efebcb04a91f4a837afae24a,dceae1c41837b42439fef1c9b75ec87e,Specialitem_mk18BM",
+    "445d1a3d7795b7f4f9798a6b02d65359,Specialitem_SpectVanguard",
+    "445d1a3d7795b7f4f9798a6b02d65359,Specialitem_SpectVanguard",
+    "f0ff57b8dfb71994a9643c2ee8d0c4f0",
+    "445d1a3d7795b7f4f9798a6b02d65359,2b96c8d4baf536940a49b4bad5fec15a,Specialitem_SpectVanguard",
+    "2b96c8d4baf536940a49b4bad5fec15a",
+    "2b96c8d4baf536940a49b4bad5fec15a",
+    "2b96c8d4baf536940a49b4bad5fec15a",
+    "dceae1c41837b42439fef1c9b75ec87e",
+    "dceae1c41837b42439fef1c9b75ec87e",
+    "dceae1c41837b42439fef1c9b75ec87e",
+    "dceae1c41837b42439fef1c9b75ec87e,8421e808efebcb04a91f4a837afae24a,Specialitem_mk18BM",
+    "dceae1c41837b42439fef1c9b75ec87e",
+    "dceae1c41837b42439fef1c9b75ec87e",
+    "dceae1c41837b42439fef1c9b75ec87e",
+    "dceae1c41837b42439fef1c9b75ec87e",
+    "445d1a3d7795b7f4f9798a6b02d65359,Specialitem_SpectVanguard",
+    "5181348100e7a2c40917d51adc99a739,Specialitem_mp5BM",
+    "5181348100e7a2c40917d51adc99a739,Specialitem_mp5BM",
+    "5181348100e7a2c40917d51adc99a739,Specialitem_mp5BM",
+    "5181348100e7a2c40917d51adc99a739,Specialitem_mp5BM",
+    "5181348100e7a2c40917d51adc99a739,Specialitem_mp5BM"
+  ],
   "gamePrefabs": [
     {
       "id": "Destructible Environment Collection/Concrete/Construction_Props_Destructable",
@@ -96,7 +463,11 @@
         "z": 3.2995080947875977
       },
       "solid": false,
-      "missingScripts": 0
+      "missingScripts": 0,
+      "preview": "Construction_Props_Destructable_26c92fc9.asset",
+      "previewMaterials": [
+        "mat_6273593fa799.mat"
+      ]
     },
     {
       "id": "Destructible Environment Collection/Concrete/Cylindrical_Pillar_v2_Destructable",
@@ -114,7 +485,14 @@
         "z": 1.35791015625
       },
       "solid": true,
-      "missingScripts": 3
+      "missingScripts": 3,
+      "preview": "Cylindrical_Pillar_v2_Destructable_4fe64691.asset",
+      "previewMaterials": [
+        "mat_ea972facc652.mat",
+        "mat_6501599b2400.mat",
+        "mat_4ff5f2c8958c.mat",
+        "mat_0ac079b3f2f2.mat"
+      ]
     },
     {
       "id": "Destructible Environment Collection/Concrete/MarbleColumnPillar_Destructable",
@@ -132,7 +510,15 @@
         "z": 0.650799572467804
       },
       "solid": true,
-      "missingScripts": 0
+      "missingScripts": 0,
+      "preview": "MarbleColumnPillar_Destructable_0b33839c.asset",
+      "previewMaterials": [
+        "mat_3de9a84a4e46.mat",
+        "mat_810415dbfb25.mat",
+        "mat_48b7c55c3062.mat",
+        "mat_fb6750ea7258.mat",
+        "mat_f715670e9df8.mat"
+      ]
     },
     {
       "id": "Destructible Environment Collection/Concrete/Square_Pillar_C_Destructable",
@@ -150,7 +536,12 @@
         "z": 0.784217119216919
       },
       "solid": true,
-      "missingScripts": 0
+      "missingScripts": 0,
+      "preview": "Square_Pillar_C_Destructable_3eaaa6c7.asset",
+      "previewMaterials": [
+        "mat_66c73d7cd6f1.mat",
+        "mat_bde38938b508.mat"
+      ]
     },
     {
       "id": "Destructible Environment Collection/Concrete/Square_Pillar_D_Destructable",
@@ -168,7 +559,12 @@
         "z": 0.7842182517051697
       },
       "solid": true,
-      "missingScripts": 0
+      "missingScripts": 0,
+      "preview": "Square_Pillar_D_Destructable_68083003.asset",
+      "previewMaterials": [
+        "mat_66c73d7cd6f1.mat",
+        "mat_bde38938b508.mat"
+      ]
     },
     {
       "id": "Destructible Environment Collection/Concrete/ToiletGents_Basin_Destructible",
@@ -186,7 +582,11 @@
         "z": 0.48127174377441406
       },
       "solid": true,
-      "missingScripts": 0
+      "missingScripts": 0,
+      "preview": "ToiletGents_Basin_Destructible_057fab47.asset",
+      "previewMaterials": [
+        "mat_8da8cfa2a6fb.mat"
+      ]
     },
     {
       "id": "Destructible Environment Collection/Concrete/ToiletGents_Urinal_Destructible",
@@ -204,7 +604,11 @@
         "z": 0.4069986343383789
       },
       "solid": true,
-      "missingScripts": 0
+      "missingScripts": 0,
+      "preview": "ToiletGents_Urinal_Destructible_2062515a.asset",
+      "previewMaterials": [
+        "mat_8da8cfa2a6fb.mat"
+      ]
     },
     {
       "id": "Destructible Environment Collection/Explosive/Explosiv_Fire_Extinguisher Variant",
@@ -222,7 +626,11 @@
         "z": 0.19602546095848083
       },
       "solid": true,
-      "missingScripts": 0
+      "missingScripts": 0,
+      "preview": "Explosiv_Fire_Extinguisher_Variant_55e17d0f.asset",
+      "previewMaterials": [
+        "mat_59f2ec831f58.mat"
+      ]
     },
     {
       "id": "Destructible Environment Collection/Explosive/Explosiv_GasCylinder Variant",
@@ -240,7 +648,11 @@
         "z": 0.4452371597290039
       },
       "solid": true,
-      "missingScripts": 0
+      "missingScripts": 0,
+      "preview": "Explosiv_GasCylinder_Variant_5afdfd0f.asset",
+      "previewMaterials": [
+        "mat_1e837956e28c.mat"
+      ]
     },
     {
       "id": "Destructible Environment Collection/Extra Panels/DoorCubicleToilet_Destructible",
@@ -258,7 +670,11 @@
         "z": 1.204045295715332
       },
       "solid": false,
-      "missingScripts": 0
+      "missingScripts": 0,
+      "preview": "DoorCubicleToilet_Destructible_e8fc8281.asset",
+      "previewMaterials": [
+        "mat_3aec02b2dc0f.mat"
+      ]
     },
     {
       "id": "Destructible Environment Collection/Extra Panels/bw_sbw_wall_pillar_sheet_Destructable",
@@ -276,7 +692,13 @@
         "z": 0.7594127655029297
       },
       "solid": false,
-      "missingScripts": 0
+      "missingScripts": 0,
+      "preview": "bw_sbw_wall_pillar_sheet_Destructable_3eb82ca5.asset",
+      "previewMaterials": [
+        "mat_ba9011b1aa47.mat",
+        "mat_3aec02b2dc0f.mat",
+        "mat_ec249421550c.mat"
+      ]
     },
     {
       "id": "Destructible Environment Collection/Furniture/BW_Scale_Model1_Destructibles",
@@ -294,7 +716,11 @@
         "z": 0.779543399810791
       },
       "solid": true,
-      "missingScripts": 0
+      "missingScripts": 0,
+      "preview": "BW_Scale_Model1_Destructibles_8983d64f.asset",
+      "previewMaterials": [
+        "mat_b1c975ba78d3.mat"
+      ]
     },
     {
       "id": "Destructible Environment Collection/Furniture/BW_Scale_Model2_Destructibles",
@@ -312,7 +738,11 @@
         "z": 1.185086727142334
       },
       "solid": true,
-      "missingScripts": 0
+      "missingScripts": 0,
+      "preview": "BW_Scale_Model2_Destructibles_b1dbbf5e.asset",
+      "previewMaterials": [
+        "mat_b1c975ba78d3.mat"
+      ]
     },
     {
       "id": "Destructible Environment Collection/Furniture/BW_Scale_Model3_Destructibles",
@@ -330,7 +760,11 @@
         "z": 0.8821606636047363
       },
       "solid": true,
-      "missingScripts": 0
+      "missingScripts": 0,
+      "preview": "BW_Scale_Model3_Destructibles_a1abb6e0.asset",
+      "previewMaterials": [
+        "mat_b1c975ba78d3.mat"
+      ]
     },
     {
       "id": "Destructible Environment Collection/Furniture/Office_Meeting_Table_Destructable",
@@ -348,7 +782,11 @@
         "z": 3.662905693054199
       },
       "solid": false,
-      "missingScripts": 0
+      "missingScripts": 0,
+      "preview": "Office_Meeting_Table_Destructable_b1f3b40f.asset",
+      "previewMaterials": [
+        "mat_58583748fea4.mat"
+      ]
     },
     {
       "id": "Destructible Environment Collection/Furniture/Wood_Barrel_Destructable Variant",
@@ -366,7 +804,11 @@
         "z": 0.7217426300048828
       },
       "solid": false,
-      "missingScripts": 0
+      "missingScripts": 0,
+      "preview": "Wood_Barrel_Destructable_Variant_e98bed78.asset",
+      "previewMaterials": [
+        "mat_9f3e76688746.mat"
+      ]
     },
     {
       "id": "Destructible Environment Collection/Furniture/Wood_Table_A_destructible Variant",
@@ -384,7 +826,11 @@
         "z": 2.0796661376953125
       },
       "solid": false,
-      "missingScripts": 0
+      "missingScripts": 0,
+      "preview": "Wood_Table_A_destructible_Variant_aa76a9ce.asset",
+      "previewMaterials": [
+        "mat_95e7f2c07b88.mat"
+      ]
     },
     {
       "id": "Destructible Environment Collection/Glass/Club_Window_Destructable",
@@ -402,7 +848,12 @@
         "z": 0.2855987548828125
       },
       "solid": false,
-      "missingScripts": 0
+      "missingScripts": 0,
+      "preview": "Club_Window_Destructable_60541b37.asset",
+      "previewMaterials": [
+        "mat_53232860d01c.mat",
+        "mat_c8fe4a8f25c2.mat"
+      ]
     },
     {
       "id": "Destructible Environment Collection/Glass/Glass_Box_A_Destructible",
@@ -420,7 +871,12 @@
         "z": 1.0705184936523438
       },
       "solid": true,
-      "missingScripts": 0
+      "missingScripts": 0,
+      "preview": "Glass_Box_A_Destructible_4038e150.asset",
+      "previewMaterials": [
+        "mat_eeed9934235a.mat",
+        "mat_635f84eede64.mat"
+      ]
     },
     {
       "id": "Destructible Environment Collection/Glass/Meeting_Room_Glass_Destructible",
@@ -438,7 +894,13 @@
         "z": 18.036449432373047
       },
       "solid": true,
-      "missingScripts": 0
+      "missingScripts": 0,
+      "preview": "Meeting_Room_Glass_Destructible_72dbea09.asset",
+      "previewMaterials": [
+        "mat_e63b01b53649.mat",
+        "mat_34e9a1492caa.mat",
+        "mat_afdcd7787918.mat"
+      ]
     },
     {
       "id": "Destructible Environment Collection/Glass/Mirror_A_Destructible",
@@ -456,7 +918,11 @@
         "z": 0.010004043579101562
       },
       "solid": false,
-      "missingScripts": 0
+      "missingScripts": 0,
+      "preview": "Mirror_A_Destructible_87796067.asset",
+      "previewMaterials": [
+        "mat_2c3ea753aa6d.mat"
+      ]
     },
     {
       "id": "Destructible Environment Collection/Glass/Mirror_B_Destructible",
@@ -474,7 +940,11 @@
         "z": 0.010003089904785156
       },
       "solid": false,
-      "missingScripts": 0
+      "missingScripts": 0,
+      "preview": "Mirror_B_Destructible_13845618.asset",
+      "previewMaterials": [
+        "mat_2c3ea753aa6d.mat"
+      ]
     },
     {
       "id": "Destructible Environment Collection/Glass/OfficeGlass_Frame_Destructable",
@@ -492,7 +962,12 @@
         "z": 0.06340599060058594
       },
       "solid": false,
-      "missingScripts": 0
+      "missingScripts": 0,
+      "preview": "OfficeGlass_Frame_Destructable_8d35bd99.asset",
+      "previewMaterials": [
+        "mat_bc8d825b0ff9.mat",
+        "mat_635f84eede64.mat"
+      ]
     },
     {
       "id": "Destructible Environment Collection/Glass/Office_Windows_E_Destructable",
@@ -510,7 +985,12 @@
         "z": 0.19022631645202637
       },
       "solid": false,
-      "missingScripts": 0
+      "missingScripts": 0,
+      "preview": "Office_Windows_E_Destructable_d4e02cb6.asset",
+      "previewMaterials": [
+        "mat_58583748fea4.mat",
+        "mat_3c1a64bb7f3d.mat"
+      ]
     },
     {
       "id": "Destructible Environment Collection/Glass/WindowA1_Destructable",
@@ -528,7 +1008,12 @@
         "z": 0.0648040771484375
       },
       "solid": false,
-      "missingScripts": 0
+      "missingScripts": 0,
+      "preview": "WindowA1_Destructable_910581ae.asset",
+      "previewMaterials": [
+        "mat_6501599b2400.mat",
+        "mat_5fe7a61e45d7.mat"
+      ]
     },
     {
       "id": "Destructible Environment Collection/Glass/WindowG1_Destructable",
@@ -546,7 +1031,12 @@
         "z": 1.8477401733398438
       },
       "solid": false,
-      "missingScripts": 0
+      "missingScripts": 0,
+      "preview": "WindowG1_Destructable_e6c1e1e1.asset",
+      "previewMaterials": [
+        "mat_6501599b2400.mat",
+        "mat_5fe7a61e45d7.mat"
+      ]
     },
     {
       "id": "Destructible Environment Collection/Glass/Window_D_Destructable",
@@ -564,7 +1054,12 @@
         "z": 0.1199946403503418
       },
       "solid": false,
-      "missingScripts": 0
+      "missingScripts": 0,
+      "preview": "Window_D_Destructable_14ae4c26.asset",
+      "previewMaterials": [
+        "mat_72198a910c8b.mat",
+        "mat_af78ef14648d.mat"
+      ]
     },
     {
       "id": "Destructible Environment Collection/Glass/Window_G_Destructable",
@@ -582,7 +1077,12 @@
         "z": 4.764505386352539
       },
       "solid": true,
-      "missingScripts": 0
+      "missingScripts": 0,
+      "preview": "Window_G_Destructable_dfae7e03.asset",
+      "previewMaterials": [
+        "mat_72198a910c8b.mat",
+        "mat_af78ef14648d.mat"
+      ]
     },
     {
       "id": "Destructible Environment Collection/Statue/MuseumStructure_Face3",
@@ -600,7 +1100,11 @@
         "z": 0.54486083984375
       },
       "solid": false,
-      "missingScripts": 0
+      "missingScripts": 0,
+      "preview": "MuseumStructure_Face3_28dc205a.asset",
+      "previewMaterials": [
+        "mat_283e98da550c.mat"
+      ]
     },
     {
       "id": "Destructible Environment Collection/Statue/MuseumStructure_Statue1",
@@ -618,7 +1122,11 @@
         "z": 1.0823516845703125
       },
       "solid": false,
-      "missingScripts": 0
+      "missingScripts": 0,
+      "preview": "MuseumStructure_Statue1_942d6221.asset",
+      "previewMaterials": [
+        "mat_346a1bc51510.mat"
+      ]
     },
     {
       "id": "Destructible Environment Collection/Statue/MuseumStructure_Statue2",
@@ -636,7 +1144,11 @@
         "z": 0.758392333984375
       },
       "solid": false,
-      "missingScripts": 0
+      "missingScripts": 0,
+      "preview": "MuseumStructure_Statue2_68477fae.asset",
+      "previewMaterials": [
+        "mat_346a1bc51510.mat"
+      ]
     },
     {
       "id": "Destructible Environment Collection/Statue/MuseumStructure_Statue7",
@@ -654,7 +1166,11 @@
         "z": 0.5876007080078125
       },
       "solid": false,
-      "missingScripts": 0
+      "missingScripts": 0,
+      "preview": "MuseumStructure_Statue7_7439048c.asset",
+      "previewMaterials": [
+        "mat_c265ad235e83.mat"
+      ]
     },
     {
       "id": "Destructible Environment Collection/Street/CarDamage_DirectionSignPost",
@@ -672,7 +1188,12 @@
         "z": 0.3004150390625
       },
       "solid": false,
-      "missingScripts": 0
+      "missingScripts": 0,
+      "preview": "CarDamage_DirectionSignPost_f400b9ae.asset",
+      "previewMaterials": [
+        "mat_9adb2ed31b29.mat",
+        "mat_43f4281048db.mat"
+      ]
     },
     {
       "id": "Destructible Environment Collection/Street/CarDamage_Hydrant",
@@ -690,7 +1211,11 @@
         "z": 0.4637451171875
       },
       "solid": true,
-      "missingScripts": 0
+      "missingScripts": 0,
+      "preview": "CarDamage_Hydrant_8e7417dd.asset",
+      "previewMaterials": [
+        "mat_430d806efa5d.mat"
+      ]
     },
     {
       "id": "Destructible Environment Collection/Street/CarDamage_ParkingToll",
@@ -708,7 +1233,13 @@
         "z": 8.9375
       },
       "solid": true,
-      "missingScripts": 0
+      "missingScripts": 0,
+      "preview": "CarDamage_ParkingToll_e693aef4.asset",
+      "previewMaterials": [
+        "mat_bdcdde37f6b0.mat",
+        "mat_8aabc712b3cd.mat",
+        "mat_1cca6c698ab2.mat"
+      ]
     },
     {
       "id": "Destructible Environment Collection/Street/CarDamage_SandBarrels",
@@ -726,7 +1257,11 @@
         "z": 1.138671875
       },
       "solid": false,
-      "missingScripts": 0
+      "missingScripts": 0,
+      "preview": "CarDamage_SandBarrels_3639e2fe.asset",
+      "previewMaterials": [
+        "mat_268fe4e5d002.mat"
+      ]
     },
     {
       "id": "Destructible Environment Collection/Street/CarDamage_SidewalkSheds",
@@ -744,7 +1279,11 @@
         "z": 15.5615234375
       },
       "solid": true,
-      "missingScripts": 0
+      "missingScripts": 0,
+      "preview": "CarDamage_SidewalkSheds_708b4733.asset",
+      "previewMaterials": [
+        "mat_0c41e069f25e.mat"
+      ]
     },
     {
       "id": "Destructible Environment Collection/Street/CarDamage_StpDividerMarker",
@@ -762,7 +1301,11 @@
         "z": 0.13330078125
       },
       "solid": false,
-      "missingScripts": 0
+      "missingScripts": 0,
+      "preview": "CarDamage_StpDividerMarker_0e909e56.asset",
+      "previewMaterials": [
+        "mat_430d806efa5d.mat"
+      ]
     },
     {
       "id": "Destructible Environment Collection/Street/CarDamage_StpParkChain",
@@ -780,7 +1323,11 @@
         "z": 0.70001220703125
       },
       "solid": false,
-      "missingScripts": 1
+      "missingScripts": 1,
+      "preview": "CarDamage_StpParkChain_3209aa04.asset",
+      "previewMaterials": [
+        "mat_a19018f9a080.mat"
+      ]
     },
     {
       "id": "Destructible Environment Collection/Street/Individuals/bw_ParkingTollBarrier_Destructable",
@@ -798,7 +1345,11 @@
         "z": 4.607666015625
       },
       "solid": false,
-      "missingScripts": 0
+      "missingScripts": 0,
+      "preview": "bw_ParkingTollBarrier_Destructable_7ae24b40.asset",
+      "previewMaterials": [
+        "mat_1cca6c698ab2.mat"
+      ]
     },
     {
       "id": "Destructible Environment Collection/Traps/BW_Gulag_Crate_Chain_with_Crate",
@@ -816,7 +1367,11 @@
         "z": 1.1449294090270996
       },
       "solid": true,
-      "missingScripts": 0
+      "missingScripts": 0,
+      "preview": "BW_Gulag_Crate_Chain_with_Crate_c4d4e1a0.asset",
+      "previewMaterials": [
+        "mat_9407cf6c9103.mat"
+      ]
     },
     {
       "id": "ENV Takedowns/Presets/BW_TakedownENV_CarHoodSmash Variant",
@@ -834,7 +1389,9 @@
         "z": 0.3175617456436157
       },
       "solid": false,
-      "missingScripts": 0
+      "missingScripts": 0,
+      "preview": "",
+      "previewMaterials": []
     },
     {
       "id": "ENV Takedowns/Presets/BW_TakedownENV_HighWall Variant",
@@ -852,7 +1409,11 @@
         "z": 0.3175618648529053
       },
       "solid": false,
-      "missingScripts": 0
+      "missingScripts": 0,
+      "preview": "BW_TakedownENV_HighWall_Variant_ec9ab157.asset",
+      "previewMaterials": [
+        "mat_55a579fd95ba.mat"
+      ]
     },
     {
       "id": "ENV Takedowns/Presets/BW_TakedownENV_HighWall_v2_L Variant",
@@ -870,7 +1431,11 @@
         "z": 1.4048974514007568
       },
       "solid": false,
-      "missingScripts": 0
+      "missingScripts": 0,
+      "preview": "BW_TakedownENV_HighWall_v2_L_Variant_61b33c20.asset",
+      "previewMaterials": [
+        "mat_55a579fd95ba.mat"
+      ]
     },
     {
       "id": "ENV Takedowns/Presets/BW_TakedownENV_HighWall_v2_R Variant",
@@ -888,7 +1453,11 @@
         "z": 1.4048974514007568
       },
       "solid": false,
-      "missingScripts": 0
+      "missingScripts": 0,
+      "preview": "BW_TakedownENV_HighWall_v2_R_Variant_e90cc048.asset",
+      "previewMaterials": [
+        "mat_55a579fd95ba.mat"
+      ]
     },
     {
       "id": "ENV Takedowns/Presets/BW_TakedownENV_HighWall_v3_L Variant",
@@ -906,7 +1475,11 @@
         "z": 3.007183313369751
       },
       "solid": false,
-      "missingScripts": 0
+      "missingScripts": 0,
+      "preview": "BW_TakedownENV_HighWall_v3_L_Variant_0f1127c9.asset",
+      "previewMaterials": [
+        "mat_55a579fd95ba.mat"
+      ]
     },
     {
       "id": "ENV Takedowns/Presets/BW_TakedownENV_HighWall_v3_R Variant",
@@ -924,7 +1497,11 @@
         "z": 3.007183313369751
       },
       "solid": false,
-      "missingScripts": 0
+      "missingScripts": 0,
+      "preview": "BW_TakedownENV_HighWall_v3_R_Variant_b86e530b.asset",
+      "previewMaterials": [
+        "mat_55a579fd95ba.mat"
+      ]
     },
     {
       "id": "ENV Takedowns/Presets/BW_TakedownENV_LowWallThick Variant",
@@ -942,7 +1519,9 @@
         "z": 0.31756162643432617
       },
       "solid": false,
-      "missingScripts": 0
+      "missingScripts": 0,
+      "preview": "",
+      "previewMaterials": []
     },
     {
       "id": "ENV Takedowns/Presets/BW_TakedownENV_LowWallV2 Variant",
@@ -960,7 +1539,11 @@
         "z": 0.31756162643432617
       },
       "solid": false,
-      "missingScripts": 0
+      "missingScripts": 0,
+      "preview": "BW_TakedownENV_LowWallV2_Variant_360edf46.asset",
+      "previewMaterials": [
+        "mat_55a579fd95ba.mat"
+      ]
     },
     {
       "id": "ENV Takedowns/Presets/BW_TakedownENV_LowWall_v3_L Variant",
@@ -978,7 +1561,11 @@
         "z": 1.2476670742034912
       },
       "solid": false,
-      "missingScripts": 0
+      "missingScripts": 0,
+      "preview": "BW_TakedownENV_LowWall_v3_L_Variant_845e5b8a.asset",
+      "previewMaterials": [
+        "mat_55a579fd95ba.mat"
+      ]
     },
     {
       "id": "ENV Takedowns/Presets/BW_TakedownENV_LowWall_v3_R Variant",
@@ -996,7 +1583,11 @@
         "z": 0.9057742357254028
       },
       "solid": false,
-      "missingScripts": 0
+      "missingScripts": 0,
+      "preview": "BW_TakedownENV_LowWall_v3_R_Variant_316792a5.asset",
+      "previewMaterials": [
+        "mat_55a579fd95ba.mat"
+      ]
     },
     {
       "id": "ENV Takedowns/Presets/BW_TakedownENV_LowWall_v4_L Variant",
@@ -1014,7 +1605,11 @@
         "z": 0.4359854459762573
       },
       "solid": false,
-      "missingScripts": 0
+      "missingScripts": 0,
+      "preview": "BW_TakedownENV_LowWall_v4_L_Variant_44c8977b.asset",
+      "previewMaterials": [
+        "mat_55a579fd95ba.mat"
+      ]
     },
     {
       "id": "ENV Takedowns/Presets/BW_TakedownENV_LowWall_v4_R Variant",
@@ -1032,7 +1627,11 @@
         "z": 0.4359853267669678
       },
       "solid": false,
-      "missingScripts": 0
+      "missingScripts": 0,
+      "preview": "BW_TakedownENV_LowWall_v4_R_Variant_6f994dfa.asset",
+      "previewMaterials": [
+        "mat_55a579fd95ba.mat"
+      ]
     },
     {
       "id": "ENV Takedowns/Presets/BW_TakedownENV_LowWall_v5_L Variant",
@@ -1050,7 +1649,11 @@
         "z": 0.4716343879699707
       },
       "solid": false,
-      "missingScripts": 0
+      "missingScripts": 0,
+      "preview": "BW_TakedownENV_LowWall_v5_L_Variant_c5bea904.asset",
+      "previewMaterials": [
+        "mat_55a579fd95ba.mat"
+      ]
     },
     {
       "id": "ENV Takedowns/Presets/BW_TakedownENV_LowWall_v5_R Variant",
@@ -1068,7 +1671,11 @@
         "z": 0.4716344475746155
       },
       "solid": false,
-      "missingScripts": 0
+      "missingScripts": 0,
+      "preview": "BW_TakedownENV_LowWall_v5_R_Variant_58036b25.asset",
+      "previewMaterials": [
+        "mat_55a579fd95ba.mat"
+      ]
     },
     {
       "id": "ENV Takedowns/Presets/BW_TakedownENV_PavementBite Variant",
@@ -1086,7 +1693,9 @@
         "z": 0.8931856155395508
       },
       "solid": false,
-      "missingScripts": 0
+      "missingScripts": 0,
+      "preview": "",
+      "previewMaterials": []
     },
     {
       "id": "ENV Takedowns/Presets/BW_TakedownENV_PushOverObstacleL Variant",
@@ -1104,7 +1713,11 @@
         "z": 2.3657119274139404
       },
       "solid": false,
-      "missingScripts": 0
+      "missingScripts": 0,
+      "preview": "BW_TakedownENV_PushOverObstacleL_Variant_b2c83cff.asset",
+      "previewMaterials": [
+        "mat_55a579fd95ba.mat"
+      ]
     },
     {
       "id": "ENV Takedowns/Presets/BW_TakedownENV_PushOverObstacleR Variant",
@@ -1122,7 +1735,11 @@
         "z": 2.365715503692627
       },
       "solid": false,
-      "missingScripts": 0
+      "missingScripts": 0,
+      "preview": "BW_TakedownENV_PushOverObstacleR_Variant_0035cb23.asset",
+      "previewMaterials": [
+        "mat_55a579fd95ba.mat"
+      ]
     },
     {
       "id": "ENV Takedowns/Presets/BW_TakedownENV_SideFenderSmash Variant",
@@ -1140,7 +1757,11 @@
         "z": 0.3175621032714844
       },
       "solid": false,
-      "missingScripts": 0
+      "missingScripts": 0,
+      "preview": "BW_TakedownENV_SideFenderSmash_Variant_afd3d575.asset",
+      "previewMaterials": [
+        "mat_55a579fd95ba.mat"
+      ]
     },
     {
       "id": "ENV Takedowns/Presets/BW_TakedownENV_ToiletCommodeDrown Variant",
@@ -1158,7 +1779,11 @@
         "z": 0.5037823915481567
       },
       "solid": false,
-      "missingScripts": 0
+      "missingScripts": 0,
+      "preview": "BW_TakedownENV_ToiletCommodeDrown_Variant_33c8b579.asset",
+      "previewMaterials": [
+        "mat_55a579fd95ba.mat"
+      ]
     },
     {
       "id": "ENV Takedowns/Presets/BW_TakedownENV_TrainHang Variant",
@@ -1176,7 +1801,11 @@
         "z": 0.7331238389015198
       },
       "solid": false,
-      "missingScripts": 0
+      "missingScripts": 0,
+      "preview": "BW_TakedownENV_TrainHang_Variant_9981c920.asset",
+      "previewMaterials": [
+        "mat_55a579fd95ba.mat"
+      ]
     },
     {
       "id": "ENV Takedowns/Presets/BW_TakedownENV_TrainHangChoke Variant",
@@ -1194,7 +1823,11 @@
         "z": 0.7331238389015198
       },
       "solid": false,
-      "missingScripts": 0
+      "missingScripts": 0,
+      "preview": "BW_TakedownENV_TrainHangChoke_Variant_c0cc8676.asset",
+      "previewMaterials": [
+        "mat_55a579fd95ba.mat"
+      ]
     },
     {
       "id": "ENV Takedowns/Presets/BW_TakedownVehicle_DoorLeft Variant",
@@ -1212,7 +1845,9 @@
         "z": 1.391165018081665
       },
       "solid": false,
-      "missingScripts": 0
+      "missingScripts": 0,
+      "preview": "",
+      "previewMaterials": []
     },
     {
       "id": "ENV Takedowns/Presets/BW_TakedownVehicle_DoorRight Variant",
@@ -1230,7 +1865,9 @@
         "z": 1.3741648197174072
       },
       "solid": false,
-      "missingScripts": 0
+      "missingScripts": 0,
+      "preview": "",
+      "previewMaterials": []
     },
     {
       "id": "Kickable Throwable Props/Bar/KickProp_Big_BarStool Variant",
@@ -1248,7 +1885,11 @@
         "z": 0.38948822021484375
       },
       "solid": false,
-      "missingScripts": 0
+      "missingScripts": 0,
+      "preview": "KickProp_Big_BarStool_Variant_d3aa0735.asset",
+      "previewMaterials": [
+        "mat_38b4480f28c7.mat"
+      ]
     },
     {
       "id": "Kickable Throwable Props/Bar/ThrowProp_Light_AlchoholBottle1",
@@ -1266,7 +1907,11 @@
         "z": 0.08062744140625
       },
       "solid": false,
-      "missingScripts": 0
+      "missingScripts": 0,
+      "preview": "ThrowProp_Light_AlchoholBottle1_be636576.asset",
+      "previewMaterials": [
+        "mat_705b81c47e59.mat"
+      ]
     },
     {
       "id": "Kickable Throwable Props/Bar/ThrowProp_Light_Mug Variant",
@@ -1284,7 +1929,12 @@
         "z": 0.0708465576171875
       },
       "solid": false,
-      "missingScripts": 0
+      "missingScripts": 0,
+      "preview": "ThrowProp_Light_Mug_Variant_514bd930.asset",
+      "previewMaterials": [
+        "mat_88dc75973957.mat",
+        "mat_7f870526275f.mat"
+      ]
     },
     {
       "id": "Kickable Throwable Props/FightClub/ThrowProp_Light_OpenedCan Variant",
@@ -1302,7 +1952,11 @@
         "z": 0.41204833984375
       },
       "solid": false,
-      "missingScripts": 0
+      "missingScripts": 0,
+      "preview": "ThrowProp_Light_OpenedCan_Variant_adfa4d37.asset",
+      "previewMaterials": [
+        "mat_3da758b85043.mat"
+      ]
     },
     {
       "id": "Kickable Throwable Props/FightClub/ThrowProp_Light_Wrench Variant",
@@ -1320,7 +1974,11 @@
         "z": 0.48931884765625
       },
       "solid": false,
-      "missingScripts": 0
+      "missingScripts": 0,
+      "preview": "ThrowProp_Light_Wrench_Variant_99654c4e.asset",
+      "previewMaterials": [
+        "mat_49ce6097f4ff.mat"
+      ]
     },
     {
       "id": "Kickable Throwable Props/Office/KickProp_Big_OfficeChair Variant",
@@ -1338,7 +1996,12 @@
         "z": 0.9455051422119141
       },
       "solid": false,
-      "missingScripts": 0
+      "missingScripts": 0,
+      "preview": "KickProp_Big_OfficeChair_Variant_2b2f8fe6.asset",
+      "previewMaterials": [
+        "mat_de6184ec9b24.mat",
+        "mat_7d673920be26.mat"
+      ]
     },
     {
       "id": "Kickable Throwable Props/Office/KickProp_Big_OfficeChair2 Variant",
@@ -1356,7 +2019,11 @@
         "z": 0.9318523406982422
       },
       "solid": false,
-      "missingScripts": 0
+      "missingScripts": 0,
+      "preview": "KickProp_Big_OfficeChair2_Variant_608b628a.asset",
+      "previewMaterials": [
+        "mat_f6d27ed523d7.mat"
+      ]
     },
     {
       "id": "Kickable Throwable Props/Prologue/KickProp_Big_trashcan Variant",
@@ -1374,7 +2041,11 @@
         "z": 0.4510536193847656
       },
       "solid": false,
-      "missingScripts": 0
+      "missingScripts": 0,
+      "preview": "KickProp_Big_trashcan_Variant_91c33e86.asset",
+      "previewMaterials": [
+        "mat_430d806efa5d.mat"
+      ]
     },
     {
       "id": "Kickable Throwable Props/Prologue/KickProp_Light_Cone Variant",
@@ -1392,7 +2063,11 @@
         "z": 0.5431113839149475
       },
       "solid": false,
-      "missingScripts": 0
+      "missingScripts": 0,
+      "preview": "KickProp_Light_Cone_Variant_ae38fca1.asset",
+      "previewMaterials": [
+        "mat_430d806efa5d.mat"
+      ]
     },
     {
       "id": "Kickable Throwable Props/Prologue/KickProp_Light_LongCone Variant",
@@ -1410,7 +2085,11 @@
         "z": 0.49166107177734375
       },
       "solid": false,
-      "missingScripts": 0
+      "missingScripts": 0,
+      "preview": "KickProp_Light_LongCone_Variant_31fb6990.asset",
+      "previewMaterials": [
+        "mat_430d806efa5d.mat"
+      ]
     },
     {
       "id": "Kickable Throwable Props/Subway/KickProp_Big_ShopCart Variant",
@@ -1428,7 +2107,11 @@
         "z": 0.9234275817871094
       },
       "solid": false,
-      "missingScripts": 0
+      "missingScripts": 0,
+      "preview": "KickProp_Big_ShopCart_Variant_0d5910a5.asset",
+      "previewMaterials": [
+        "mat_0c41e069f25e.mat"
+      ]
     },
     {
       "id": "Kickable Throwable Props/Warehouse/KickProp_Big_MetalChair Variant",
@@ -1446,7 +2129,12 @@
         "z": 0.8248023986816406
       },
       "solid": false,
-      "missingScripts": 0
+      "missingScripts": 0,
+      "preview": "KickProp_Big_MetalChair_Variant_1607cad5.asset",
+      "previewMaterials": [
+        "mat_6d954da92271.mat",
+        "mat_b977d2f7390c.mat"
+      ]
     },
     {
       "id": "Kickable Throwable Props/Warehouse/KickProp_Small_OpenBox Variant",
@@ -1464,7 +2152,11 @@
         "z": 0.4193992614746094
       },
       "solid": false,
-      "missingScripts": 0
+      "missingScripts": 0,
+      "preview": "KickProp_Small_OpenBox_Variant_acd45458.asset",
+      "previewMaterials": [
+        "mat_8e7241fc91a4.mat"
+      ]
     },
     {
       "id": "Kickable Throwable Props/_Presets/KickProp_Big_Preset",
@@ -1482,7 +2174,11 @@
         "z": 0.5049195289611816
       },
       "solid": false,
-      "missingScripts": 0
+      "missingScripts": 0,
+      "preview": "KickProp_Big_Preset_9b0b14d1.asset",
+      "previewMaterials": [
+        "mat_55a579fd95ba.mat"
+      ]
     },
     {
       "id": "Kickable Throwable Props/_Presets/KickProp_Light_Preset",
@@ -1500,7 +2196,11 @@
         "z": 0.34592998027801514
       },
       "solid": false,
-      "missingScripts": 0
+      "missingScripts": 0,
+      "preview": "KickProp_Light_Preset_2e95f075.asset",
+      "previewMaterials": [
+        "mat_55a579fd95ba.mat"
+      ]
     },
     {
       "id": "Kickable Throwable Props/_Presets/KickProp_Small_Preset",
@@ -1518,7 +2218,11 @@
         "z": 0.5049195289611816
       },
       "solid": false,
-      "missingScripts": 0
+      "missingScripts": 0,
+      "preview": "KickProp_Small_Preset_63df158e.asset",
+      "previewMaterials": [
+        "mat_55a579fd95ba.mat"
+      ]
     },
     {
       "id": "Kickable Throwable Props/_Presets/ThrowProp_Light_Preset",
@@ -1536,7 +2240,11 @@
         "z": 0.06924629211425781
       },
       "solid": false,
-      "missingScripts": 0
+      "missingScripts": 0,
+      "preview": "ThrowProp_Light_Preset_b03161bf.asset",
+      "previewMaterials": [
+        "mat_949d3d685663.mat"
+      ]
     }
   ],
   "layers": [

@@ -58,12 +58,12 @@ Don't add other copies of Steam Audio or Steamworks.NET to the project: the SDK 
    | `Sounds`, `Steam Audio` | An ambient loop on the game's mixer, and the level's Steam Audio geometry. |
    | `Game Props` | Placeholders for the game's destructibles, an explosive, a throwable and a wall takedown. |
 
-   ![The example's level in the Scene view: cover blocks, the takedown wall and the game prop placeholders](images/scene-view.png)
+   ![The example's level in the Scene view: cover blocks, the takedown wall and the game props shown as their real models inside their size outlines](images/scene-view.png)
 
 2. **Blackwood Mod SDK > Mod Manager**, select *Wave Arena (Example)*, press **Validate**, then **Build**. It should
    pass with no errors. Messages show up under the buttons; the **?** next to one explains it.
 
-   ![The Mod Manager](images/mod-manager.png)
+   ![The Mod Manager, with Rules next to Validate and Build](images/mod-manager.png)
 3. Set **Game Mods folder** to `%USERPROFILE%\AppData\LocalLow\AttritoM7 Productions\Blackwood\Mods` (create the
    folder if it isn't there) and press **Build and install into game**.
 4. Start Blackwood, open **Workshop Content** on the main menu, pick **Wave Based Missions** and play *Wave Arena*.
@@ -104,8 +104,16 @@ textures and sounds in it.
    player's sight.
 4. **Waves.** **Blackwood Mod SDK > Wave Kit**: add enemy types (body, weapon, melee item), set how many of each come
    in each wave, then **Generate waves**. It builds the mission and waves in the scene and refits the hardpoint zone.
+   **Last wave repeats** makes the run endless: every time the last wave is cleared it starts again and the round
+   counts up. With **Extra enemies per repeat** it grows each round (copies of that wave's own enemies, so the mix
+   stays the same) up to **Grows up to**; **Tougher per repeat** makes enemies take a little less damage each round,
+   down to **Toughest**. The Wave Kit warns when the grown wave needs more of one gun than the game has. Dying starts
+   the run over from wave 1.
+   **Actions** on a wave's row set what happens to the player when that wave starts: give a weapon (in hand or
+   holstered; it replaces the gun in that slot, and a player already carrying it keeps theirs), give a melee item, refill ammo, heal to a set health (instead of the
+   kit's top-up) or set armor. For the endless last wave, **Also on every repeat** runs them again each round.
 
-   ![The Wave Kit with the example's three waves](images/wave-kit.png)
+   ![The Wave Kit with the example's three waves, an endless last wave and wave 2's actions](images/wave-kit.png)
 5. **Cover.** Select the props to fight around and use **GameObject > Blackwood Mod SDK > Cover > Fit Cover To Selected
    Props (Player + Enemies)**. The player gets a cover volume per prop (up to 1.2 m: vault, up to 1.9 m: climb, taller:
    cover only); enemies get cover posts around it on the NavMesh. Bake the NavMesh first.
@@ -126,8 +134,10 @@ textures and sounds in it.
    stages crossfades. A level has one music player; the game routes it through the player's **Music** slider. Mods
    can't use the game's own soundtrack.
 8. **Game props.** **Blackwood Mod SDK > Game Prefabs** places the game's destructibles, explosives, throwables and
-   environmental takedowns. You see a coloured box the size of the real prop; the game swaps in the real one. Place
-   solid props before baking the NavMesh. A wall takedown needs a Level wall behind it, where its box shows.
+   environmental takedowns. You see a look-alike of the real prop (its shape and colours) inside a faint outline of
+   the space it takes; the game swaps in the real one. Place solid props before baking the NavMesh. A wall takedown has
+   no model of its own: it shows as a box, and needs a Level wall behind it, where its box shows. Scenes made with an
+   older SDK get the models when you open them (save the scene to keep them).
 
    ![Game Prefabs](images/game-prefabs.png)
    **Weapon pickups:** **GameObject > Blackwood Mod SDK > Weapon Pickup**, then pick the gun. The game drops that gun
@@ -135,7 +145,34 @@ textures and sounds in it.
    name. Put one inside a wave's object (under *EncounterWaveCollection*) and it drops when that wave starts instead.
    Change the gun later with **Blackwood Mod SDK > Create > Set Weapon of Selected Pickups...**. Each pickup uses one
    of that gun's slots in the game's weapon pool for the whole run, the same pool the enemies' guns come from.
-9. **Validate and build** in the **Mod Manager**, then test it in the game.
+9. **Rules.** **Blackwood Mod SDK > Mod Rules** (or **Rules** in the Mod Manager) sets what your mod changes in the
+   game for its run:
+   * **Starting loadout.** *Player's own* (default) uses the weapons they equipped in the game, like the game's
+     missions. *Set by this mod* lets you pick the primary and secondary (or *None*), a melee item and which weapon is
+     in hand at the start. Only weapons that fit a slot are listed: rifles and shotguns are primaries, pistols are
+     secondaries. Under a picked weapon, **Attachments** lists the gun's slots (sight, muzzle, barrel, foregrip,
+     stock, magazine, rails): *Weapon's default*, *None*, or any attachment that fits that gun there. A setup that
+     would leave the gun unable to fire falls back to its defaults in the game.
+
+     What you leave unset with *Set by this mod*:
+     * A slot on *Player's own* gets the gun the player equipped, with their own attachments.
+     * Attachments you don't change on your gun are **the gun's defaults**, not the player's build of that gun, so
+       your map plays the same for everyone.
+     * No melee item picked = none (the game's missions don't hand one out either).
+     * The weapon in hand defaults to the secondary, as in the game's missions.
+   * **Ammo.** *Game default* (the game's normal starting ammo, never the player's own ammo boxes), *Set amount*
+     (reserve rounds per weapon, on top of the loaded magazine) or *Infinite* (reloads never run out).
+   * **Player.** Starting health (out of 100) and armor, health regeneration on or off, and which moves are allowed
+     (sprint, cover, parkour, dive, roll, weapon throw). A mod can only switch moves off; the game still locks them
+     where it always does (cutscenes). With regeneration on, health comes back after a few seconds without damage,
+     up to the next quarter.
+   * **Combat.** How hard enemies hit the player and how hard enemies get hit (0.25x to 4x, 1 = the game's).
+     Takedowns, grapples and cutscene kills always kill, whatever the setting.
+   * **Difficulty.** *Player's choice* or locked to one difficulty. While locked, the difficulty in the pause menu's
+     settings is greyed out.
+
+   The player's own weapons, ammo and difficulty come back when the run ends. Rules take effect when you build.
+10. **Validate and build** in the **Mod Manager**, then test it in the game.
 
 **Tip:** the example mod is a good place to copy parts from. To start from it, duplicate its folder into `Assets/Mods/`,
 rename the definition and give it a new **Mod Id**.
@@ -187,8 +224,8 @@ Every mod records the game version and mod API level it was built for. After a g
 The game enforces these, whatever is in the mod:
 
 * No code: C# scripts, assemblies and runtime script files are rejected.
-* No progress: money, loadout, unlocks, mission state and saves are restored when the run ends. Only settings
-  (volumes, controls, graphics) are kept.
+* No progress: money, loadout, unlocks, mission state and saves are restored when the run ends (a mod's **Rules**
+  change the loadout and difficulty for its run only). Only settings (volumes, controls, graphics) are kept.
 * No Steam: achievements, stats and leaderboards are off for the whole run.
 * No game systems that belong to the main game: the store, the hub, menus, achievement triggers. The validator calls
   these **GAME_ONLY**; a map that has them anyway is refused.
@@ -268,7 +305,25 @@ at that message.
 | `POOL_CARRYOVER` | Info | Bodies from the previous wave stay for a while, so counts can run higher. |
 | `PICKUP_WEAPON` | Error | A weapon pickup names a gun the game doesn't have, so nothing appears. **Create > Set Weapon of Selected Pickups...**. |
 | `PICKUP_WEAPON_CAP` | Error | Pickups of one gun plus the most enemies holding it in one wave are more than the game's pool has. Use another gun for some. |
-| `PICKUP_ATTACHMENTS` | Error | Mods can't set weapon attachments yet. Clear the pickup's weapon mod config. |
+| `PICKUP_ATTACHMENTS` | Error | Weapon pickups can't carry attachments. Clear the pickup's weapon mod config; to hand out a fitted gun, set it in the starting loadout (**Mod Rules > Attachments**). |
+
+### Rules
+
+| Code | | What to do |
+|---|---|---|
+| `RULES_WEAPON_UNKNOWN` | Error | A loadout slot is set to a weapon the game doesn't have, or none is picked. Pick one in **Mod Rules**. |
+| `RULES_WEAPON_SLOT` | Error | A primary weapon in the secondary slot or the other way round. The game would put it in its own slot. |
+| `RULES_ATTACHMENT_UNKNOWN` | Error | A loadout attachment isn't one the game has. Pick it again in **Mod Rules**. |
+| `RULES_ATTACHMENT_FIT` | Error | A loadout attachment doesn't fit that gun, or the gun has no such slot. |
+| `RULES_MELEE_UNKNOWN` | Error | The loadout's melee item isn't one the game has. |
+| `RULES_DAMAGE` | Error | A damage setting is outside 0.25x-4x. |
+| `RULES_HEALTH` | Error | Starting health has to be 1-100 (or the game's). |
+| `RULES_ARMOR` | Error | Starting armor has to be 0-200 (or the game's). |
+| `RULES_LOW_HEALTH` | Warning | Very low starting health with regeneration off: one or two hits end the run. |
+| `RULES_DIFFICULTY` | Error | The locked difficulty doesn't exist. Pick one in **Mod Rules**. |
+| `RULES_START_EMPTY` | Warning | The weapon set to be in hand at the start is *None*: the player starts holstered. |
+| `RULES_NO_RESERVE` | Warning | A weapon starts with 0 reserve rounds: only its loaded magazine, then pickups. |
+| `RULES_UNARMED` | Info | No weapons and no melee item: fine for a pickup-only map. |
 
 ### Cover
 

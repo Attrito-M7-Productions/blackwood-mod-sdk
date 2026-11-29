@@ -53,7 +53,11 @@ namespace Blackwood.ModSdk.Editor
         {
             var folder = ToAssetPath(sample.importPath);
             var guid = folder == null ? null : AssetDatabase.FindAssets(SceneName + " t:Scene", new[] { folder }).FirstOrDefault();
-            if (guid != null) EditorSceneManager.OpenScene(AssetDatabase.GUIDToAssetPath(guid));
+            if (guid == null) return;
+            var scene = EditorSceneManager.OpenScene(AssetDatabase.GUIDToAssetPath(guid));
+            // just opened from disk: the only change can be its prop placeholders getting their models (PrefabKit.UpgradePreviews).
+            // Save that, or the validator skips the example as an unsaved scene on the modder's first try.
+            if (scene.isDirty) EditorSceneManager.SaveScene(scene);
         }
 
         static string ToAssetPath(string full)

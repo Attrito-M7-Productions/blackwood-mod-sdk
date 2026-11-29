@@ -177,7 +177,9 @@ namespace Blackwood.ModSdk.Editor
                 if (music != null) GUILayout.Label("Music", EditorStyles.miniBoldLabel, GUILayout.Width(90));
             }
             int remove = -1;
+            var info = SdkInfo.Load();
             for (int w = 0; w < s.waves.Count; w++)
+            {
                 using (new EditorGUILayout.HorizontalScope())
                 {
                     bool lastRow = w == s.waves.Count - 1;
@@ -194,9 +196,15 @@ namespace Blackwood.ModSdk.Editor
                         mi = EditorGUILayout.Popup(mi, musicOptions, GUILayout.Width(90));
                         wave.music = mi <= 0 ? "" : musicOptions[mi];
                     }
+                    var wv = s.waves[w];
+                    bool open = openActions.Contains(w);
+                    if (GUILayout.Button(new GUIContent(wv.HasActions ? "Actions *" : "Actions", "What happens to the player when this wave starts"), open ? EditorStyles.miniButtonMid : EditorStyles.miniButton, GUILayout.Width(66)))
+                    { if (open) openActions.Remove(w); else openActions.Add(w); }
                     if (GUILayout.Button("-", GUILayout.Width(22))) remove = w;
                 }
-            if (remove >= 0) s.waves.RemoveAt(remove);
+                if (openActions.Contains(w)) DrawWaveActions(s.waves[w], info, w == s.waves.Count - 1);
+            }
+            if (remove >= 0) { s.waves.RemoveAt(remove); openActions.Clear(); }
 
             using (new EditorGUILayout.HorizontalScope())
             {
@@ -215,6 +223,44 @@ namespace Blackwood.ModSdk.Editor
             }
         }
 
+        readonly HashSet<int> openActions = new HashSet<int>();
+
+        // the player's side of a wave: weapon / melee handed out, ammo refill, heal, armor
+        void DrawWaveActions(WaveKitSettings.Wave wv, SdkInfo info, bool last)
+        {
+            using (new EditorGUI.IndentLevelScope(2))
+            {
+                var weapons = new[] { "(none)" }.Concat(info.weaponNames ?? new string[0]).ToArray();
+                int wi = Mathf.Max(0, Array.IndexOf(weapons, wv.giveWeapon));
+                using (new EditorGUILayout.HorizontalScope())
+                {
+                    wi = EditorGUILayout.Popup(new GUIContent("Give weapon", "Handed to the player when the wave starts; it replaces the gun in that slot (rifles/shotguns primary, pistols secondary)."), wi, weapons);
+                    using (new EditorGUI.DisabledScope(wi == 0))
+                        wv.giveWeaponInHand = GUILayout.Toggle(wv.giveWeaponInHand, new GUIContent("in hand", "Switch to it (off = holstered)"), GUILayout.Width(70));
+                }
+                wv.giveWeapon = wi == 0 ? "" : weapons[wi];
+                var melee = new[] { "(none)" }.Concat(info.meleeItemNames ?? new string[0]).ToArray();
+                int mi = Mathf.Max(0, Array.IndexOf(melee, wv.giveMelee));
+                mi = EditorGUILayout.Popup(new GUIContent("Give melee", "Replaces the melee item the player carries."), mi, melee);
+                wv.giveMelee = mi == 0 ? "" : melee[mi];
+                wv.refillAmmo = EditorGUILayout.Toggle(new GUIContent("Refill ammo", "Fills the reserve of the player's weapons up to what they can carry."), wv.refillAmmo);
+                wv.healTo = OptionalSlider(new GUIContent("Heal to", "Raises health to at least this (out of 100). Off = the kit's health top-up."), wv.healTo, 1, 100, 100);
+                wv.armor = OptionalSlider(new GUIContent("Set armor", "Full armor of this amount (also its cap). Off = leave it."), wv.armor, 0, 200, 50);
+                if (last && s.lastWaveRepeats)
+                    s.actionsOnRepeat = EditorGUILayout.Toggle(new GUIContent("Also on every repeat", "Run these again each time the endless wave repeats (off = only when it first starts)."), s.actionsOnRepeat);
+            }
+        }
+
+        static int OptionalSlider(GUIContent label, int value, int min, int max, int first)
+        {
+            using (new EditorGUILayout.HorizontalScope())
+            {
+                bool on = EditorGUILayout.Toggle(label, value >= min, GUILayout.Width(EditorGUIUtility.labelWidth + 18));
+                if (!on) { EditorGUILayout.LabelField("off", EditorStyles.miniLabel); return -1; }
+                return EditorGUILayout.IntSlider(value >= min ? value : first, min, max);
+            }
+        }
+
         void DrawOptions()
         {
             EditorGUILayout.LabelField("Options", EditorStyles.boldLabel);
@@ -222,6 +268,29 @@ namespace Blackwood.ModSdk.Editor
             float keepWidth = EditorGUIUtility.labelWidth;
             EditorGUIUtility.labelWidth = 200f;
             s.lastWaveRepeats =EditorGUILayout.Toggle(new GUIContent("Last wave repeats", "On: play until death. Off: clearing the last wave ends the run."), s.lastWaveRepeats);
+            if (s.lastWaveRepeats)
+            {
+                using (new EditorGUI.IndentLevelScope())
+                {
+                    s.extraPerRepeat = EditorGUILayout.IntSlider(new GUIContent("Extra enemies per repeat", "Added each time the last wave starts again. 0 = the same wave every time."), s.extraPerRepeat, 0, 10);
+                    using (new EditorGUI.DisabledScope(s.extraPerRepeat == 0))
+                        s.maxEnemies = EditorGUILayout.IntSlider(new GUIContent("Grows up to (enemies)", "The most enemies the endless wave reaches."), s.maxEnemies, 1, 60);
+                    float pct = EditorGUILayout.Slider(new GUIContent("Tougher per repeat (%)", "Each repeat, enemies take this much less damage. 0 = off."), s.toughnessPerRepeat * 100f, 0f, 50f);
+                    s.toughnessPerRepeat = Mathf.Round(pct) / 100f;
+                    using (new EditorGUI.DisabledScope(s.toughnessPerRepeat <= 0f))
+                    {
+                        float floor = EditorGUILayout.Slider(new GUIContent("Toughest (damage taken %)", "Enemies never get tougher than this: 50 = they take half damage at most."), s.minDamageTaken * 100f, 10f, 100f);
+                        s.minDamageTaken = Mathf.Round(floor) / 100f;
+                    }
+                    if (s.waves.Count > 0 && s.extraPerRepeat > 0)
+                    {
+                        int first = s.waves[s.waves.Count - 1].Total;
+                        int reach = s.EndlessMax;
+                        int repeats = first >= reach ? 0 : Mathf.CeilToInt((reach - first) / (float)s.extraPerRepeat);
+                        EditorGUILayout.LabelField(" ", repeats == 0 ? $"stays at {first} enemies" : $"{first} enemies, then +{s.extraPerRepeat} a round: {reach} by repeat {repeats}", EditorStyles.miniLabel);
+                    }
+                }
+            }
             s.healthTopUp = EditorGUILayout.Slider(new GUIContent("Health top-up between waves", "0 = off. Applied when each wave after the first starts."), s.healthTopUp, 0f, 100f);
             s.staggerSpawns = EditorGUILayout.Toggle(new GUIContent("Hide spawns from the player", "Visible or close spawn points wait until the player can't see them; the enemy count is kept."), s.staggerSpawns);
             using (new EditorGUI.DisabledScope(!s.staggerSpawns))

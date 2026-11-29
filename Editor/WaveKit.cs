@@ -38,7 +38,23 @@ namespace Blackwood.ModSdk.Editor
             public List<int> counts = new List<int>();
             [Tooltip("Level music stage to play when this wave starts (Sound > Add Level Music); empty = keep what's playing.")]
             public string music = "";
+
+            // things that happen to the player when this wave starts (BW_WaveActions)
+            [Tooltip("Weapon pool name handed to the player when the wave starts; empty = none.")]
+            public string giveWeapon = "";
+            [Tooltip("Switch to the given weapon (off = it goes in its holster).")]
+            public bool giveWeaponInHand = true;
+            [Tooltip("Melee pool name handed to the player when the wave starts; empty = none.")]
+            public string giveMelee = "";
+            [Tooltip("Fill the player's reserve ammo when the wave starts.")]
+            public bool refillAmmo;
+            [Tooltip("Raise the player's health to at least this when the wave starts; -1 = the kit's health top-up.")]
+            public int healTo = -1;
+            [Tooltip("Give the player full armor of this amount when the wave starts; -1 = leave it.")]
+            public int armor = -1;
+
             public int Total => counts.Sum();
+            public bool HasActions => !string.IsNullOrEmpty(giveWeapon) || !string.IsNullOrEmpty(giveMelee) || refillAmmo || healTo >= 0 || armor >= 0;
         }
 
         public List<EnemyType> enemyTypes = new List<EnemyType>();
@@ -46,6 +62,17 @@ namespace Blackwood.ModSdk.Editor
 
         [Tooltip("On: the last wave starts again every time it is cleared, until the player dies. Off: clearing it ends the run.")]
         public bool lastWaveRepeats = true;
+
+        [Tooltip("Endless last wave: enemies added each time it repeats (0 = the same wave every time).")]
+        [Range(0, 10)] public int extraPerRepeat = 2;
+        [Tooltip("Endless last wave: the most enemies it grows to.")]
+        [Range(1, 60)] public int maxEnemies = 20;
+        [Tooltip("Endless last wave: each repeat, enemies take this much less damage (0.05 = 5% less). 0 = off.")]
+        [Range(0f, 0.5f)] public float toughnessPerRepeat = 0f;
+        [Tooltip("Endless last wave: the least damage enemies take after toughening (0.5 = half).")]
+        [Range(0.1f, 1f)] public float minDamageTaken = 0.5f;
+        [Tooltip("Endless last wave: run its wave actions again every time it repeats (off = only when it first starts).")]
+        public bool actionsOnRepeat = true;
 
         [Tooltip("Before every wave after the first, top the player's health up to at least this much (0 = off).")]
         [Range(0, 100)] public float healthTopUp = 45f;
@@ -81,7 +108,14 @@ namespace Blackwood.ModSdk.Editor
                 while (w.counts.Count < enemyTypes.Count) w.counts.Add(0);
                 if (w.counts.Count > enemyTypes.Count) w.counts.RemoveRange(enemyTypes.Count, w.counts.Count - enemyTypes.Count);
             }
+            extraPerRepeat = Mathf.Clamp(extraPerRepeat, 0, 10);
+            maxEnemies = Mathf.Clamp(maxEnemies, 1, 60);
+            toughnessPerRepeat = Mathf.Clamp(toughnessPerRepeat, 0f, 0.5f);
+            minDamageTaken = Mathf.Clamp(minDamageTaken, 0.1f, 1f);
         }
+
+        /// <summary>How many enemies the endless last wave reaches (its own size when it doesn't grow).</summary>
+        public int EndlessMax => waves.Count == 0 ? 0 : !lastWaveRepeats || extraPerRepeat == 0 ? waves[waves.Count - 1].Total : Mathf.Max(maxEnemies, waves[waves.Count - 1].Total);
     }
 
     /// <summary>
@@ -231,6 +265,41 @@ namespace Blackwood.ModSdk.Editor
                         list.Add(new Check(MessageType.Warning, $"Wave {w + 1}: {kv.Value} enemies, the game keeps {info.enemyPoolInitial[kv.Key]} ready; the extras are created mid-fight (can hitch)."));
             }
 
+            // wave actions: names the game's pools have, weapons counted against the pool next to the enemies holding them
+            for (int w = 0; w < s.waves.Count; w++)
+            {
+                var wv = s.waves[w];
+                if (!string.IsNullOrEmpty(wv.giveWeapon) && weapons.Length > 0 && !weapons.Contains(wv.giveWeapon))
+                    list.Add(new Check(MessageType.Error, $"Wave {w + 1} gives weapon '{wv.giveWeapon}', which the game's pool doesn't have."));
+                if (!string.IsNullOrEmpty(wv.giveMelee) && melee.Length > 0 && !melee.Contains(wv.giveMelee))
+                    list.Add(new Check(MessageType.Error, $"Wave {w + 1} gives melee item '{wv.giveMelee}', which the game's pool doesn't have."));
+                if (wv.healTo > 100) list.Add(new Check(MessageType.Error, $"Wave {w + 1} heals to {wv.healTo}: health goes up to 100."));
+                if (wv.armor > 200) list.Add(new Check(MessageType.Error, $"Wave {w + 1} gives {wv.armor} armor: armor goes up to 200."));
+            }
+
+            // the endless wave grows by copying its own spawners round robin: each enemy type keeps its share
+            var lastWave = s.waves.Count > 0 ? s.waves[s.waves.Count - 1] : null;
+            if (lastWave != null && lastWave.Total > 0 && s.EndlessMax > lastWave.Total)
+            {
+                if (s.maxEnemies < lastWave.Total)
+                    list.Add(new Check(MessageType.Info, $"The endless wave's max ({s.maxEnemies}) is below the last wave's {lastWave.Total} enemies: it never grows."));
+                var perWeapon = new Dictionary<string, int>();
+                for (int i = 0; i < s.enemyTypes.Count && i < lastWave.counts.Count; i++)
+                    if (!string.IsNullOrEmpty(s.enemyTypes[i].weapon))
+                        perWeapon[s.enemyTypes[i].weapon] = (perWeapon.TryGetValue(s.enemyTypes[i].weapon, out var c) ? c : 0) + lastWave.counts[i];
+                foreach (var kv in perWeapon)
+                {
+                    int idx = Array.IndexOf(weapons, kv.Key);
+                    if (idx < 0 || info.weaponMax == null || idx >= info.weaponMax.Length || kv.Value == 0) continue;
+                    int atMax = Mathf.CeilToInt(kv.Value * (float)s.EndlessMax / lastWave.Total);
+                    if (atMax > info.weaponMax[idx])
+                    {
+                        int fine = Mathf.FloorToInt(info.weaponMax[idx] * (float)lastWave.Total / kv.Value);
+                        list.Add(new Check(MessageType.Warning, $"The endless wave grows to {s.EndlessMax} enemies: about {atMax} x '{kv.Key}', but the game has {info.weaponMax[idx]}. Past about {fine} enemies some spawn unarmed. Lower the max or mix in another weapon."));
+                    }
+                }
+            }
+
             if (PlayerStart() == null)
                 list.Add(new Check(MessageType.Info, $"No '{PlayerStartName}' in the scene: one is created at the Scene view pivot. Move it to where the player should start."));
             if (SpawnPoints().Count == 0)
@@ -326,7 +395,7 @@ namespace Blackwood.ModSdk.Editor
                 Undo.RecordObject(zones[0].transform, "Wave Kit: fit hardpoint zone");
                 if (postPositions.Count > 0) FitZoneToPosts(zones[0].transform, start, postPositions);
                 else FitZone(zones[0].transform, start, spawnPoints);
-                int biggest = s.waves.Max(w => w.Total);
+                int biggest = Mathf.Max(s.waves.Max(w => w.Total), s.EndlessMax);   // the endless wave's growth too
                 Set(zones[0], "minBot", p => p.intValue = 1);
                 Set(zones[0], "maxBot", p => p.intValue = Mathf.Max(2, biggest));
             }
@@ -395,6 +464,16 @@ namespace Blackwood.ModSdk.Editor
             var music = MusicKit.Find(scene);
             var playStage = music != null ? MakeAction<string>(music, "PlayStage") : null;
             var musicStages = MusicKit.StageNames(music);
+            // per-wave actions: one BW_WaveActions on the mission, only when some wave has actions
+            var actionsType = T("BW_WaveActions");
+            Component actions = null;
+            if (actionsType != null)
+            {
+                actions = ((Component)mission).GetComponent(actionsType);
+                if (s.waves.Any(x => x.HasActions)) { if (actions == null) actions = Undo.AddComponent(((Component)mission).gameObject, actionsType); }
+                else if (actions != null) { Undo.DestroyObjectImmediate(actions); actions = null; }
+            }
+            else if (s.waves.Any(x => x.HasActions)) r.musicWarnings.Add("This SDK's game scripts have no BW_WaveActions: wave actions are skipped. Update the SDK.");
 
             for (int w = 0; w < waveGos.Count; w++)
             {
@@ -417,7 +496,9 @@ namespace Blackwood.ModSdk.Editor
                 }
                 else if (!string.IsNullOrEmpty(stageMusic) && music == null)
                     r.musicWarnings.Add($"Wave {w + 1} has music stage '{stageMusic}' but the scene has no level music (Sound > Add Level Music).");
-                if (w > 0 && card != null) AddObjectListener(enter, mission, "call_UpdateSceneCard", card);
+                bool ownHeal = s.waves[w].healTo >= 0 && actions != null;
+                if (w > 0 && card != null && !ownHeal) AddObjectListener(enter, mission, "call_UpdateSceneCard", card);
+                AddWaveActions(enter, actions, s.waves[w], r, w);
                 UnityEventTools.AddBoolPersistentListener(exit, setActive, false);
                 stages.Add(stage);
 
@@ -431,8 +512,26 @@ namespace Blackwood.ModSdk.Editor
                 }
                 else if (s.lastWaveRepeats)
                 {
-                    if (setRound != null) UnityEventTools.AddIntPersistentListener(done, setRound, w + 2);
-                    if (card != null) AddObjectListener(done, mission, "call_UpdateSceneCard", card);
+                    // BW_WaveEscalation counts the round up and grows the wave (before it switches back on)
+                    var escType = T("BW_WaveEscalation");
+                    var esc = escType != null ? (waveGos[w].GetComponent(escType) ?? Undo.AddComponent(waveGos[w], escType)) : null;
+                    if (esc != null)
+                    {
+                        Set(esc, "mission", p => p.objectReferenceValue = mission);
+                        int number = w + 1;
+                        Set(esc, "waveNumber", p => p.intValue = number);
+                        int extra = s.extraPerRepeat, max = s.maxEnemies;
+                        float tough = s.toughnessPerRepeat, floor = s.minDamageTaken;
+                        Set(esc, "extraPerRepeat", p => p.intValue = extra);
+                        Set(esc, "maxEnemies", p => p.intValue = max);
+                        Set(esc, "toughnessPerRepeat", p => p.floatValue = tough);
+                        Set(esc, "minDamageTaken", p => p.floatValue = floor);
+                        UnityEventTools.AddVoidPersistentListener(done, (UnityAction)Delegate.CreateDelegate(typeof(UnityAction), esc, "OnRepeat"));
+                    }
+                    else if (setRound != null) UnityEventTools.AddIntPersistentListener(done, setRound, w + 2);   // an SDK without it: same wave, fixed round
+                    bool lastOwnHeal = s.waves[w].healTo >= 0 && actions != null && s.actionsOnRepeat;
+                    if (card != null && !lastOwnHeal) AddObjectListener(done, mission, "call_UpdateSceneCard", card);
+                    if (s.actionsOnRepeat) AddWaveActions(done, actions, s.waves[w], null, w);
                     // off and on again restarts the coordinator (OnEnable spawns a fresh wave)
                     UnityEventTools.AddBoolPersistentListener(done, setActive, false);
                     UnityEventTools.AddBoolPersistentListener(done, setActive, true);
@@ -672,6 +771,25 @@ namespace Blackwood.ModSdk.Editor
             var e = f.GetValue(c) as UnityEventBase;
             if (e == null && f.FieldType == typeof(UnityEvent)) { e = new UnityEvent(); f.SetValue(c, e); }
             return e;
+        }
+
+        // a wave's actions as persistent calls on BW_WaveActions (r = null: the endless repeat, no new warnings)
+        static void AddWaveActions(UnityEventBase ev, Component actions, WaveKitSettings.Wave wave, Result r, int w)
+        {
+            if (actions == null || !wave.HasActions) return;
+            if (!string.IsNullOrEmpty(wave.giveWeapon))
+            {
+                var give = MakeAction<string>(actions, wave.giveWeaponInHand ? "GiveWeaponInHand" : "GiveWeapon");
+                if (give != null) UnityEventTools.AddStringPersistentListener(ev, give, wave.giveWeapon);
+            }
+            if (!string.IsNullOrEmpty(wave.giveMelee))
+            {
+                var melee = MakeAction<string>(actions, "GiveMelee");
+                if (melee != null) UnityEventTools.AddStringPersistentListener(ev, melee, wave.giveMelee);
+            }
+            if (wave.refillAmmo) { var refill = VoidAction(actions, "RefillAmmo"); if (refill != null) UnityEventTools.AddVoidPersistentListener(ev, refill); }
+            if (wave.healTo >= 0) { var heal = MakeAction<float>(actions, "HealTo"); if (heal != null) UnityEventTools.AddFloatPersistentListener(ev, heal, Mathf.Clamp(wave.healTo, 1, 100)); }
+            if (wave.armor >= 0) { var arm = MakeAction<float>(actions, "SetArmor"); if (arm != null) UnityEventTools.AddFloatPersistentListener(ev, arm, Mathf.Clamp(wave.armor, 0, 200)); }
         }
 
         static UnityAction<TArg> MakeAction<TArg>(UnityEngine.Object target, string method)

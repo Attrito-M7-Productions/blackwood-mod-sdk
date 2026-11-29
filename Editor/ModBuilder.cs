@@ -38,6 +38,8 @@ namespace Blackwood.ModSdk.Editor
         public string preview;
         /// <summary>Asset path of the scene to open (as authored); empty for content-only mods.</summary>
         public string entryScene;
+        /// <summary>Game settings the mod changes for its run (loadout, difficulty).</summary>
+        public ModRules rules = new ModRules();
         public List<Dependency> dependencies = new List<Dependency>();
         public List<BundleEntry> bundles = new List<BundleEntry>();
 
@@ -131,6 +133,7 @@ namespace Blackwood.ModSdk.Editor
                 modApi = info.modApi,
                 gameVersion = info.gameVersion,
                 uses = CollectUses(scenes, assets),
+                rules = def.rules ?? new ModRules(),
             };
             foreach (var d in def.dependencies) manifest.dependencies.Add(new ModManifest.Dependency { id = d.modId, minVersion = d.minVersion });
             foreach (var kv in kinds.OrderBy(k => k.Key, StringComparer.Ordinal))

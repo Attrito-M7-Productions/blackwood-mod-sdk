@@ -7,6 +7,7 @@ Game content in this package is NOT covered by the Apache License. It is license
 LICENSE-GAME-CONTENT.md:
   - Runtime/Plugins/Assembly-CSharp.dll (the game's scripts, without their code)
   - Look~, HDRP~, Lighting~ and Audio~ (the game's looks, render, lighting and audio settings)
+  - Previews/ (editor-only look-alikes of the game props: models, small textures, materials)
   - the game data in sdk.json (game prop catalog, pools, layers)
 
 Third-party components, each under its own license:
