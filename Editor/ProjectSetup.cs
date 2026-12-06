@@ -58,6 +58,7 @@ namespace Blackwood.ModSdk.Editor
         public static List<string> Apply()
         {
             var changes = ApplyLayersAndTags();
+            changes.AddRange(ApplyNavAgent());
             changes.AddRange(ApplyHdrp());
             changes.AddRange(LightingKit.CopyPresets());
             changes.AddRange(LookKit.Apply());
@@ -234,6 +235,64 @@ namespace Blackwood.ModSdk.Editor
                 "fileFormatVersion: 2\nguid: " + guid + "\nNativeFormatImporter:\n  externalObjects: {}\n  mainObjectFileID: " + mainFileId +
                 "\n  userData: \n  assetBundleName: \n  assetBundleVariant: \n");
             AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceUpdate);
+        }
+
+        // ------------------------------------------------------------------ NavMesh agent
+
+        static readonly (string prop, string label)[] AgentFields =
+            { ("agentRadius", "radius"), ("agentHeight", "height"), ("agentSlope", "slope"), ("agentClimb", "step height") };
+
+        static float GameAgentValue(SdkInfo.NavAgent a, string prop) =>
+            prop == "agentRadius" ? a.radius : prop == "agentHeight" ? a.height : prop == "agentSlope" ? a.slope : a.climb;
+
+        static SerializedProperty AgentZero(out SerializedObject so)
+        {
+            so = null;
+            var assets = AssetDatabase.LoadAllAssetsAtPath("ProjectSettings/NavMeshAreas.asset");
+            if (assets.Length == 0) return null;
+            so = new SerializedObject(assets[0]);
+            var list = so.FindProperty("m_Settings");
+            for (int i = 0; list != null && i < list.arraySize; i++)
+            {
+                var e = list.GetArrayElementAtIndex(i);
+                if (e.FindPropertyRelative("agentTypeID").intValue == 0) return e;
+            }
+            return null;
+        }
+
+        /// <summary>Where the project's NavMesh agent (type 0) differs from the game's, e.g. "step height 0.75 (game 0.47)".</summary>
+        public static List<string> NavAgentMismatches()
+        {
+            var diff = new List<string>();
+            var game = SdkInfo.Load().navAgent;
+            var e = game == null ? null : AgentZero(out _);
+            if (e == null) return diff;
+            foreach (var (prop, label) in AgentFields)
+            {
+                float have = e.FindPropertyRelative(prop).floatValue, want = GameAgentValue(game, prop);
+                if (Mathf.Abs(have - want) > 0.001f) diff.Add($"{label} {have:0.##} (game {want:0.##})");
+            }
+            return diff;
+        }
+
+        // a mod's NavMesh is baked with this project's agent: with Unity's default (step 0.75) it climbs onto rubbish
+        // and crates the game's enemies can't get over
+        public static List<string> ApplyNavAgent()
+        {
+            var changes = new List<string>();
+            var game = SdkInfo.Load().navAgent;
+            var e = game == null ? null : AgentZero(out var so);
+            if (e == null) return changes;
+            foreach (var (prop, label) in AgentFields)
+            {
+                var p = e.FindPropertyRelative(prop);
+                float want = GameAgentValue(game, prop);
+                if (Mathf.Abs(p.floatValue - want) <= 0.001f) continue;
+                changes.Add($"NavMesh agent {label}: {p.floatValue:0.##} -> {want:0.##}");
+                p.floatValue = want;
+            }
+            if (changes.Count > 0) { e.serializedObject.ApplyModifiedPropertiesWithoutUndo(); AssetDatabase.SaveAssets(); }
+            return changes;
         }
 
         // ------------------------------------------------------------------ layers and tags

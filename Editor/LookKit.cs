@@ -42,6 +42,103 @@ namespace Blackwood.ModSdk.Editor
 
         public static VolumeProfile LoadLook(string name) => AssetDatabase.LoadAssetAtPath<VolumeProfile>($"{Folder}/{name}.asset");
 
+        // ---------------------------------------------------------------- exposure
+
+        public const string ExposureName = "Exposure";
+        public const float MinEv = -2f, MaxEv = 16f, MaxBaked = 32f;
+
+        // The game's automatic exposure (its default profile) stops at EV 14: right for its levels, which are mostly
+        // indoors or in shade. A street in full sun (the Day rig's 130000 lux) needs about EV 15, so out there the game
+        // stays a stop or more too bright: whites burn out, colours wash out, skin clips to orange. A fixed exposure
+        // fixes it (Hong Kong Holdout, 2026-12-02: EV 14.5 looked right in the game).
+        public const float DaylightEv = 14.5f;
+        public const float DaylightLux = 20000f;   // a sun this strong counts as daylight
+        public const float GameAutoExposureCeiling = 14f;
+
+        /// <summary>The scene's exposure adjustment volume (Lighting > Exposure), or null.</summary>
+        public static Volume FindExposure(Scene scene)
+        {
+            var root = scene.GetRootGameObjects().FirstOrDefault(r => r.name == LightingKit.RootName);
+            return root != null ? root.GetComponentsInChildren<Volume>(true).FirstOrDefault(v => v.name == ExposureName) : null;
+        }
+
+        /// <summary>True when the profile carries an exposure the game would use instead of its automatic one.</summary>
+        public static bool HasActiveFixedExposure(VolumeProfile p) =>
+            p != null && p.TryGet(out Exposure ex) && ex.active && ex.mode.overrideState && ex.mode.value == ExposureMode.Fixed;
+
+        /// <summary>
+        /// The one thing a mod may set on top of the game's look: a fixed exposure and how strong its baked light is
+        /// (lightmaps and probes). Everything else (tonemapping, colour, fog, sky) stays the game's. For levels whose
+        /// lighting was made for another pipeline or at another scale (an imported night city). True when the profile
+        /// overrides nothing but those.
+        /// </summary>
+        public static bool IsExposureAdjust(VolumeProfile p)
+        {
+            if (p == null || p.components.Count == 0) return false;
+            foreach (var c in p.components)
+            {
+                if (c is Exposure ex)
+                {
+                    foreach (var param in ex.parameters)
+                        if (param.overrideState && param != ex.mode && param != ex.fixedExposure) return false;
+                    if (ex.mode.overrideState && ex.mode.value != ExposureMode.Fixed) return false;
+                }
+                else if (c is IndirectLightingController ilc)
+                {
+                    foreach (var param in ilc.parameters)
+                        if (param.overrideState && param != ilc.indirectDiffuseLightingMultiplier) return false;
+                }
+                else return false;
+            }
+            return true;
+        }
+
+        /// <summary>Sets (or with null removes) the scene's exposure adjustment: fixed EV and baked light strength.</summary>
+        public static Volume SetExposure(float? fixedEv, float bakedLight = 1f)
+        {
+            var scene = SceneManager.GetActiveScene();
+            var root = scene.GetRootGameObjects().FirstOrDefault(r => r.name == LightingKit.RootName);
+            var existing = root != null ? root.GetComponentsInChildren<Volume>(true).FirstOrDefault(v => v.name == ExposureName) : null;
+            if (fixedEv == null)
+            {
+                if (existing != null) Undo.DestroyObjectImmediate(existing.gameObject);
+                EditorSceneManager.MarkSceneDirty(scene);
+                return null;
+            }
+            if (root == null) { root = new GameObject(LightingKit.RootName); Undo.RegisterCreatedObjectUndo(root, "Create Lighting"); }
+
+            // the profile lives next to the scene (in the mod folder, so it ships with the mod)
+            string dir = Path.GetDirectoryName(scene.path).Replace('\\', '/');
+            string path = $"{dir}/{Path.GetFileNameWithoutExtension(scene.path)}_exposure.asset";
+            var profile = existing != null && existing.sharedProfile != null && !IsGameLook(existing.sharedProfile) ? existing.sharedProfile : AssetDatabase.LoadAssetAtPath<VolumeProfile>(path);
+            if (profile == null) { profile = ScriptableObject.CreateInstance<VolumeProfile>(); AssetDatabase.CreateAsset(profile, path); }
+            if (!profile.TryGet(out Exposure ex)) { ex = profile.Add<Exposure>(); AssetDatabase.AddObjectToAsset(ex, profile); }
+            ex.mode.overrideState = true; ex.mode.value = ExposureMode.Fixed;
+            ex.fixedExposure.overrideState = true; ex.fixedExposure.value = Mathf.Clamp(fixedEv.Value, MinEv, MaxEv);
+            if (!profile.TryGet(out IndirectLightingController ilc)) { ilc = profile.Add<IndirectLightingController>(); AssetDatabase.AddObjectToAsset(ilc, profile); }
+            ilc.indirectDiffuseLightingMultiplier.overrideState = !Mathf.Approximately(bakedLight, 1f);
+            ilc.indirectDiffuseLightingMultiplier.value = Mathf.Clamp(bakedLight, 0f, MaxBaked);
+            EditorUtility.SetDirty(profile);
+            AssetDatabase.SaveAssets();
+
+            var vol = existing;
+            if (vol == null)
+            {
+                var go = new GameObject(ExposureName);
+                Undo.RegisterCreatedObjectUndo(go, "Create Exposure");
+                go.transform.SetParent(root.transform, false);
+                vol = Undo.AddComponent<Volume>(go);
+            }
+            Undo.RecordObject(vol, "Set exposure");
+            if (VolumeLayer >= 0) vol.gameObject.layer = VolumeLayer;
+            vol.isGlobal = true;
+            vol.priority = 1;   // over the stage look (0)
+            vol.weight = 1f;
+            vol.sharedProfile = profile;
+            EditorSceneManager.MarkSceneDirty(scene);
+            return vol;
+        }
+
         /// <summary>Copies the game's look assets (with their GUIDs) and makes the game's default profile HDRP's default here.</summary>
         public static List<string> Apply()
         {
@@ -105,8 +202,59 @@ namespace Blackwood.ModSdk.Editor
             vol.priority = 0;
             vol.weight = 1f;
             vol.sharedProfile = profile;
+            SyncStaticSky(scene);
             EditorSceneManager.MarkSceneDirty(scene);
             return vol;
+        }
+
+        // ---------------------------------------------------------------- static lighting sky
+
+        /// <summary>
+        /// Points the scene's static lighting sky (what bakes light the probes and lightmaps with) at the stage look's
+        /// sky. Without it HDRP bakes with no sky at all: the probe volume holds almost no sky light and the shade comes
+        /// out black in the game (Hong Kong Holdout, 2026-12-02). Called by
+        /// Stage Look, Lighting Setup and Bake Lighting. Returns what it did, or null when there's no look to use.
+        /// </summary>
+        public static string SyncStaticSky(Scene scene)
+        {
+            var look = scene.GetRootGameObjects().SelectMany(r => r.GetComponentsInChildren<Volume>(true))
+                .FirstOrDefault(v => v.name == StageLookName && v.sharedProfile != null)?.sharedProfile;
+            var fallback = GraphicsSettings.GetRenderPipelineSettings<HDRPDefaultVolumeProfileSettings>()?.volumeProfile;
+            // the look's own sky if it picks one, else the game's default profile (what the game renders with)
+            VolumeProfile profile = null; int skyId = 0, cloudId = 0;
+            foreach (var p in new[] { look, fallback })
+            {
+                if (p == null || !p.TryGet(out VisualEnvironment ve) || !ve.skyType.overrideState || ve.skyType.value == 0) continue;
+                profile = p; skyId = ve.skyType.value; cloudId = ve.cloudType.overrideState ? ve.cloudType.value : 0;
+                break;
+            }
+            if (profile == null) return null;
+
+            var sky = scene.GetRootGameObjects().SelectMany(r => r.GetComponentsInChildren<StaticLightingSky>(true)).FirstOrDefault();
+            if (sky == null)
+            {
+                var root = scene.GetRootGameObjects().FirstOrDefault(r => r.name == LightingKit.RootName);
+                if (root == null) { root = new GameObject(LightingKit.RootName); Undo.RegisterCreatedObjectUndo(root, "Create Lighting"); }
+                var go = new GameObject("Static Lighting Sky");
+                Undo.RegisterCreatedObjectUndo(go, "Create Static Lighting Sky");
+                go.transform.SetParent(root.transform, false);
+                sky = Undo.AddComponent<StaticLightingSky>(go);
+            }
+            if (sky.profile == profile && sky.staticLightingSkyUniqueID == skyId && sky.staticLightingCloudsUniqueID == cloudId) return null;
+            Undo.RecordObject(sky, "Static lighting sky");
+            sky.profile = profile;
+            sky.staticLightingSkyUniqueID = skyId;
+            sky.staticLightingCloudsUniqueID = cloudId;
+            EditorUtility.SetDirty(sky);
+            EditorSceneManager.MarkSceneDirty(scene);
+            return $"bakes light with the sky of {profile.name}";
+        }
+
+        /// <summary>True when bakes in this scene would get sky light (see <see cref="SyncStaticSky"/>).</summary>
+        public static bool HasStaticSky(Scene scene)
+        {
+            var sky = scene.GetRootGameObjects().SelectMany(r => r.GetComponentsInChildren<StaticLightingSky>(true)).FirstOrDefault();
+            return sky != null && sky.enabled && sky.profile != null && sky.staticLightingSkyUniqueID != 0;
         }
 
         [MenuItem("Blackwood Mod SDK/Lighting/Stage Look...", priority = 10)]
@@ -135,8 +283,16 @@ namespace Blackwood.ModSdk.Editor
             if (root == null) { root = new GameObject(LightingKit.RootName); Undo.RegisterCreatedObjectUndo(root, "Create Lighting"); }
             Directional(root.transform, "Sun", rig == Rig.Day ? 130000f : 4.4828f, Color.white, rig == Rig.Day ? LightShadows.Soft : LightShadows.None, Quaternion.Euler(50f, -30f, 0f));
             Directional(root.transform, "Moon", 0.5f, new Color(0.64f, 0.85f, 1f), LightShadows.None, Quaternion.Euler(60f, 150f, 0f));
+            // full sun is past the game's automatic exposure (see DaylightEv): give the level a daylight exposure,
+            // unless it already has one or its look brings its own
+            if (rig == Rig.Day && !string.IsNullOrEmpty(scene.path) && FindExposure(scene) == null && !StageLookHasFixedExposure(scene))
+                SetExposure(DaylightEv);
             EditorSceneManager.MarkSceneDirty(scene);
         }
+
+        static bool StageLookHasFixedExposure(Scene scene) =>
+            scene.GetRootGameObjects().SelectMany(r => r.GetComponentsInChildren<Volume>(true))
+                .Any(v => v.name == StageLookName && HasActiveFixedExposure(v.sharedProfile));
 
         static void Directional(Transform parent, string name, float lux, Color color, LightShadows shadows, Quaternion rot)
         {

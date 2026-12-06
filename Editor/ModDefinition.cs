@@ -26,7 +26,7 @@ namespace Blackwood.ModSdk.Editor
         [TextArea(3, 12)] public string description = "";
 
         [Tooltip("Where the game lists the mod on its Workshop Contents screen. Auto: Wave Kit = Wave Based Missions, " +
-                 "a mission = Custom Missions, a level without one = Maps, no level = Others.")]
+                 "a Race Kit track = Time Trials, a mission = Custom Missions, a level without one = Maps, no level = Others.")]
         public ModCategory category = ModCategory.Auto;
 
         [Tooltip("Card image in the game (and the Workshop preview): a PNG or JPG file, 16:9, e.g. 1110x624. " +
@@ -65,10 +65,12 @@ namespace Blackwood.ModSdk.Editor
         // game settings the mod changes for its run (edited in Blackwood Mod SDK > Mod Rules), written into mod.json
         [HideInInspector] public ModRules rules = new ModRules();
 
-        public enum ModCategory { Auto, CustomMission, WaveBasedMission, Map, Other }
+        // new values at the end only: the definition stores the number
+        public enum ModCategory { Auto, CustomMission, WaveBasedMission, Map, Other, TimeTrial }
 
-        /// <summary>mod.json's category ("missions", "waves", "maps", "others"); usesMission = the level has a mission coordinator.</summary>
-        public string CategoryId(bool usesMission)
+        /// <summary>mod.json's category ("missions", "waves", "timetrials", "maps", "others"); usesMission = the level has a
+        /// mission coordinator, usesTrack = it has a Race Kit track.</summary>
+        public string CategoryId(bool usesMission, bool usesTrack = false)
         {
             switch (category)
             {
@@ -76,8 +78,10 @@ namespace Blackwood.ModSdk.Editor
                 case ModCategory.WaveBasedMission: return "waves";
                 case ModCategory.Map: return "maps";
                 case ModCategory.Other: return "others";
+                case ModCategory.TimeTrial: return "timetrials";
             }
             if (entryScene == null) return "others";
+            if (usesTrack) return "timetrials";
             if (waveKit != null && waveKit.waves != null && waveKit.waves.Count > 0) return "waves";
             return usesMission ? "missions" : "maps";
         }

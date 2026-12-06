@@ -307,7 +307,7 @@ namespace Blackwood.ModSdk.Editor
             if (UnityEngine.Object.FindObjectsByType(T("bw_PostComponent") ?? typeof(Transform), FindObjectsSortMode.None).Length == 0)
                 list.Add(new Check(MessageType.Info, "There are no cover/open posts yet: enemies will run straight at the player. Add posts under the post library after generating."));
             if (NavMesh.CalculateTriangulation().vertices.Length == 0)
-                list.Add(new Check(MessageType.Warning, "No baked NavMesh: enemies can't move. Add a NavMeshSurface and bake it (spawners are placed on the ground meanwhile)."));
+                list.Add(new Check(MessageType.Warning, "No baked NavMesh: enemies can't move. Run " + NavKit.BakeMenu.Replace("/", " > ") + " (spawners are placed on the ground meanwhile)."));
             return list;
         }
 
@@ -438,6 +438,9 @@ namespace Blackwood.ModSdk.Editor
 
                 SetRefs(coord, "pooledEnemies", spawners);
                 Set(coord, "playOnAWake", p => p.boolValue = true);
+                // dropped enemy guns go back to the pool when each wave (and each endless repeat) starts; without
+                // this they pile up on the ground until a gun type hits its pool cap and new enemies spawn unarmed
+                Set(coord, "ResetWeaponPoolOnEncounter", p => p.boolValue = true);
                 Set(coord, "_selectedPostLibrary", p => p.objectReferenceValue = library);
                 Set(coord, "_selectedHardpointCoordinator", p => p.objectReferenceValue = hardpoints);
                 Set(coord, "PoolUsingLineOfSight", p => p.boolValue = s.staggerSpawns);
@@ -552,6 +555,9 @@ namespace Blackwood.ModSdk.Editor
 
             EditorSceneManager.MarkSceneDirty(scene);
             Undo.CollapseUndoOperations(undoGroup);
+
+            // an intro cutscene played before the old wave 1: point it at the new one
+            foreach (var line in CutsceneKit.RebuildIntros(scene)) Debug.Log("[Mod SDK] " + line);
 
             r.waves = waveGos.Count;
             r.issues = ModValidator.ValidateLoadedScene(scene);
@@ -686,6 +692,17 @@ namespace Blackwood.ModSdk.Editor
         /// After posts were added outside Generate: refresh the library's _AllPosts (the coordinator loops it with
         /// no null checks) and, with a single hardpoint zone, refit it over the posts like Generate does.
         /// </summary>
+        public const string RefreshPostsMenu = "Blackwood Mod SDK/Create/Refresh Post Library";
+
+        // after cover posts were deleted by hand (or by a script), the library still lists them and the game's encounter
+        // coordinator throws on the empty entries: enemies never get a post and stand where they spawned
+        [MenuItem(RefreshPostsMenu, priority = 23)]
+        static void MenuRefreshPosts()
+        {
+            SyncPostsAndZone();
+            EditorSceneManager.MarkSceneDirty(SceneManager.GetActiveScene());
+        }
+
         public static void SyncPostsAndZone()
         {
             var lib = FindInScene(T("bw_PostLibrary"));
@@ -746,7 +763,7 @@ namespace Blackwood.ModSdk.Editor
 
         // ------------------------------------------------------------------ serialized / event helpers
 
-        static void Set(UnityEngine.Object target, string property, Action<SerializedProperty> apply)
+        internal static void Set(UnityEngine.Object target, string property, Action<SerializedProperty> apply)
         {
             var so = new SerializedObject(target);
             var p = so.FindProperty(property);
@@ -764,7 +781,7 @@ namespace Blackwood.ModSdk.Editor
             });
         }
 
-        static UnityEventBase GetEvent(Component c, string field)
+        internal static UnityEventBase GetEvent(Component c, string field)
         {
             var f = c.GetType().GetField(field, BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
             if (f == null) { Debug.LogWarning($"[Mod SDK] {c.GetType().Name}.{field} not found (game changed?)."); return null; }
@@ -792,14 +809,14 @@ namespace Blackwood.ModSdk.Editor
             if (wave.armor >= 0) { var arm = MakeAction<float>(actions, "SetArmor"); if (arm != null) UnityEventTools.AddFloatPersistentListener(ev, arm, Mathf.Clamp(wave.armor, 0, 200)); }
         }
 
-        static UnityAction<TArg> MakeAction<TArg>(UnityEngine.Object target, string method)
+        internal static UnityAction<TArg> MakeAction<TArg>(UnityEngine.Object target, string method)
         {
             var m = target.GetType().GetMethod(method, BindingFlags.Instance | BindingFlags.Public, null, new[] { typeof(TArg) }, null);
             if (m == null) { Debug.LogWarning($"[Mod SDK] {target.GetType().Name}.{method}({typeof(TArg).Name}) not found (game changed?)."); return null; }
             return (UnityAction<TArg>)Delegate.CreateDelegate(typeof(UnityAction<TArg>), target, m);
         }
 
-        static UnityAction VoidAction(UnityEngine.Object target, string method)
+        internal static UnityAction VoidAction(UnityEngine.Object target, string method)
         {
             var m = target.GetType().GetMethod(method, BindingFlags.Instance | BindingFlags.Public, null, Type.EmptyTypes, null);
             if (m == null) { Debug.LogWarning($"[Mod SDK] {target.GetType().Name}.{method}() not found (game changed?)."); return null; }

@@ -144,6 +144,8 @@ namespace Blackwood.ModSdk.Editor
             yield return (Path.Combine(root, "Look~"), LookKit.Folder);
             yield return (Path.Combine(root, "Audio~"), SoundKit.Folder);
             yield return (Path.Combine(root, "Lighting~"), LightingKit.Folder);
+            yield return (Path.Combine(root, "Interior~"), InteriorKit.Folder);
+            yield return (Path.Combine(root, "Interior~", "Rooms"), InteriorKit.Folder + "/Rooms");
         }
 
         /// <summary>Points the SDK folder and the samples at the copies (run after copying and after importing a sample).</summary>

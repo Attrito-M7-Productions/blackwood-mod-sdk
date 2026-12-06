@@ -65,7 +65,8 @@ namespace Blackwood.ModSdk.Editor
             go.transform.localScale = size;   // unit box scaled, like the game's NavPreset volumes
             go.layer = Layer(CoverLayerName);
             go.tag = CoverTag;
-            Undo.AddComponent<BoxCollider>(go);
+            var box = Undo.AddComponent<BoxCollider>(go);
+            NavKit.Block(box);   // enemies collide with it: the NavMesh mustn't run over a low one
 
             var cover = T("bw_CoverEntity");
             if (cover != null) Undo.AddComponent(go, cover);

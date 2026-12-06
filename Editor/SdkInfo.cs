@@ -43,8 +43,31 @@ namespace Blackwood.ModSdk.Editor
         public string[] layers = new string[0];
         public string[] tags = new string[0];
 
+        // the game's NavMesh agent (type 0). A mod's NavMesh is baked with the project's agent settings, so they must
+        // match the enemies the game drives over it. Null = older SDK data, setup and checks skipped.
+        public NavAgent navAgent;
+
+        [Serializable]
+        public class NavAgent { public float radius, height, slope, climb; }
+
+        // the game animations cutscenes may use (Packages/com.blkwd.modsdk/Animations), from the game's Export Cutscene
+        // Animations. Empty = older SDK data.
+        public GameAnimation[] animations = new GameAnimation[0];
+
+        [Serializable]
+        public class GameAnimation
+        {
+            public string id, file, label, role;   // role: player, enemy or any
+            public float length;
+            public bool loop;
+            public Vector3 averageSpeed;           // root motion, metres per second (z = forward)
+        }
+
         // the game props a mod may place (BW_GamePrefabSlot.prefabId), from the game's Export Game Prefab Catalog
         public GamePrefab[] gamePrefabs = new GamePrefab[0];
+
+        // the cars a time trial may drive (BW_RaceCarStart.carId), from the game's car catalog. Empty = older SDK data.
+        public string[] cars = new string[0];
 
         [Serializable]
         public class GamePrefab

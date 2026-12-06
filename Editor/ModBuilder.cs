@@ -40,6 +40,7 @@ namespace Blackwood.ModSdk.Editor
         public string entryScene;
         /// <summary>Game settings the mod changes for its run (loadout, difficulty).</summary>
         public ModRules rules = new ModRules();
+        public string raceKey;      // time trials: the track layout's key, names its Steam leaderboard (same as the game's)
         public List<Dependency> dependencies = new List<Dependency>();
         public List<BundleEntry> bundles = new List<BundleEntry>();
 
@@ -90,6 +91,8 @@ namespace Blackwood.ModSdk.Editor
             var all = AssetDatabase.FindAssets("", new[] { root })
                 .Select(AssetDatabase.GUIDToAssetPath)
                 .Where(p => !AssetDatabase.IsValidFolder(p) && p != defPath)
+                // the SDK's own editor data (cutscene plans): the game has no type to load it into
+                .Where(p => AssetDatabase.GetMainAssetTypeAtPath(p)?.Assembly != typeof(ModBuilder).Assembly)
                 .Distinct().OrderBy(p => p, StringComparer.Ordinal).ToList();
 
             var scenes = all.Where(p => p.EndsWith(".unity", StringComparison.OrdinalIgnoreCase)).ToArray();
@@ -142,8 +145,10 @@ namespace Blackwood.ModSdk.Editor
                 if (!File.Exists(path)) continue;
                 manifest.bundles.Add(new ModManifest.BundleEntry { file = kv.Key, kind = kv.Value, size = new FileInfo(path).Length, sha256 = Sha256(path) });
             }
-            manifest.category = def.CategoryId(manifest.uses.Contains("BW_MissionCoordinator"));
+            manifest.category = def.CategoryId(manifest.uses.Contains("BW_MissionCoordinator"), manifest.uses.Contains("BW_RaceTrack"));
             manifest.preview = CopyPreview(def, outDir);
+            if (manifest.uses.Contains("BW_RaceTrack") && def.entryScene != null)
+                manifest.raceKey = RaceKit.TrackKeyOfScene(AssetDatabase.GetAssetPath(def.entryScene));
             File.WriteAllText(Path.Combine(outDir, "mod.json"), JsonUtility.ToJson(manifest, true));
 
             var zip = Path.Combine(outputRoot, $"{def.modId}-{def.version}.zip").Replace('\\', '/');

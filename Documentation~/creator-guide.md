@@ -9,6 +9,7 @@ Creator Guide** or the **Guide** button in the Mod Manager.
 ## What you can make
 
 * **Wave missions**: a level where enemies come in waves, with the game's enemies, weapons, cover and parkour.
+* **Time trials**: a race track for the game's car. Players race the clock and the ghost of their best run.
 * **Maps**: a level the player can walk around in.
 * **Content**: prefabs and data other mods can use (no level of its own).
 
@@ -98,8 +99,18 @@ textures and sounds in it.
 1. **Build the level.** Floor, walls and props on the **Level** layer with solid colliders (anything on *Default* is
    walked on but enemies see through it and the player can't take cover on it). Use HDRP materials (`HDRP/Lit`).
    Add **GameObject > Blackwood Mod SDK > Border Wall** wherever the player could leave the map.
-2. **NavMesh.** Add a *NavMesh Surface* (set **Collect Objects** to *All*) and bake it. Bake again whenever the level
-   or its solid props change.
+   **Imported environments** (city packs, kitbashed streets) usually come as thousands of small pieces, each with its
+   own collider, and the game runs slowly however small each one is. Once the NavMesh and Player Start are in (steps 2
+   and 3), open **Blackwood Mod SDK > Optimize Level...**: **Remove Hidden** deletes the pieces no player can see from
+   where they can walk, **Merge** combines the rest into one renderer per material per grid cell and one collider per
+   cell. Each step is one undo. Then bake the NavMesh again (and later the lighting and Steam Audio).
+2. **NavMesh.** **Blackwood Mod SDK > NavMesh > Set Up and Bake**. It adds a *NavMesh Surface* if there is none, sets
+   it up like the game's levels (colliders, the layers enemies collide with), keeps the NavMesh off cover volumes, bakes,
+   and saves the NavMesh next to the scene. Then it moves cover posts that ended up off the NavMesh back onto it
+   (or removes them when there's no walkable ground near) and checks every spawn point can reach the Player Start.
+   Run it again whenever the level or its solid props change. Low cover (bags, crates) on its own isn't high enough
+   to cut the NavMesh, so without the blockers enemies try to walk through it and get stuck;
+   **NavMesh > Block Cover Volumes** adds them to existing cover volumes without a bake.
 3. **Player and spawns.** **GameObject > Blackwood Mod SDK > Player Start**, then a few **Wave Spawn Points** out of the
    player's sight.
 4. **Waves.** **Blackwood Mod SDK > Wave Kit**: add enemy types (body, weapon, melee item), set how many of each come
@@ -120,6 +131,26 @@ textures and sounds in it.
 6. **Lighting.** **Blackwood Mod SDK > Lighting > Add Lighting Setup to Scene**, pick a look in **Stage Look...**, then
    **Bake Lighting**. Bakes use the fast draft preset; switch to **Use Final Settings (release quality)** before you
    publish. Night instead of day: **GameObject > Blackwood Mod SDK > Lighting > Sun and Moon - Night**.
+
+   Bakes take their sky light from the scene's static lighting sky; **Lighting Setup**, **Stage Look...** and **Bake
+   Lighting** point it at the stage look's sky for you. Without it the shade comes out nearly black in the game.
+
+   **Exposure**: **Blackwood Mod SDK > Lighting > Exposure...** sets a fixed exposure and how strong the baked light is,
+   on top of the stage look. Higher exposure = darker. Two cases need it:
+   * **Outdoors in full sun.** The game's automatic exposure stops at EV 14, a stop short of daylight, so sunlit
+     streets burn out to white, colours wash out and skin turns orange. About **EV 14.5** looks right. The Day sun
+     (Lighting Setup, or **Sun and Moon - Day**) adds it by itself.
+   * **Levels lit for another pipeline or brightness**, like an imported night city: the automatic exposure would
+     brighten a dark night into day, and lamps baked for another pipeline come out dim. Night streets: about 5-6.
+   Nothing else of the look changes.
+
+   **Light leaks**: walls and roofs made of single-sided planes let the sun through from behind.
+   **Lighting > Two-Sided Shadows** makes every static renderer cast shadows from both sides; bake again after it.
+
+   **Fake interiors**: buildings the player never enters can show rooms behind their windows.
+   **GameObject > Blackwood Mod SDK > Fake Interior Box** makes one, or select boxes you have and use **Blackwood Mod
+   SDK > Create > Fake Interiors On Selected**. Each side is split into rooms with depth, at one draw call per box.
+   Room size and brightness are on the two materials in `Assets/BlackwoodModSdk/Interiors`.
 7. **Sound.** Add sounds from **GameObject > Blackwood Mod SDK > Sound** with your own clips; every AudioSource has to
    play through a group of the game's mixer so the player's volume settings apply. Then **Blackwood Mod SDK > Sound >
    Add Steam Audio to Scene** and **Bake Steam Audio** for the game's reflections and reverb.
@@ -176,6 +207,76 @@ textures and sounds in it.
 
 **Tip:** the example mod is a good place to copy parts from. To start from it, duplicate its folder into `Assets/Mods/`,
 rename the definition and give it a new **Mod Id**.
+
+### A time trial, step by step
+
+A time trial is a level with a road and a **Race Kit** track on it. The game brings the car, the countdown, the
+timing, resets, the results screen, best times and the ghost of the player's best run; you build the track.
+
+1. **Make the level**: the road and everything around it, with colliders (the car drives on colliders). Put road and
+   level geometry on the **Level** layer. Leave room: the car is about 2 x 5 m and fast.
+2. Open **Blackwood Mod SDK > Race Kit**.
+3. **Place Car Start**: move the Scene view to where the race starts and press the button. The green box is the car,
+   the arrow its nose. Pick the **Car** (the game's cars).
+4. **Create Track**: makes the track and its **finish line** 15 m in front of the car.
+5. **Add Checkpoints** along the route, in driving order: move the Scene view to each spot and press
+   **Add Checkpoint**. New checkpoints go before the finish, so the finish stays last. Reorder with **Up**/**Down**.
+   * Each checkpoint is a **gate** (the blue box): the car's centre has to go through it, driving forward (the arrow).
+     Make it as wide as the road and a few metres deep: select it and set its **Size**.
+   * **Aim gates along the route** turns every gate to face the way the car comes through.
+   * **Put gates on the ground** drops the gates and the Car Start onto the road. A reset puts the car on the last
+     gate it went through, so there has to be road under every gate.
+6. **Laps**: 1 for a point-to-point (sprint) track. For a circuit (2 or more), leave the finish line just in front of
+   the car: the first pass at the start doesn't count, every lap ends when the car comes back through it.
+7. Set **Reset below** and **Reset when flipped** if your track needs it (falling off, or a car on its roof, puts the
+   car back on its last gate).
+8. **Validate and build** in the **Mod Manager**. The mod's category becomes **Time Trials** by itself.
+
+In the game the checkpoints are invisible: a marker shows the player the next one and how far it is. Add your own
+cones, arches or signs to make the route clear. The player's best time and ghost are kept per track: moving or
+resizing a gate, or changing the laps, starts a fresh best.
+
+**Want to try it first?** **Demo Circuit** in the Race Kit makes a flat 400 m pad with a 2-lap circuit at the Scene
+view centre. Build it and race it in the game.
+
+### A cutscene, step by step
+
+The **Cutscene Kit** makes cutscenes the way the game's own levels do: camera shots on a Timeline, enemies from the
+game's pool walking in and taunting, a title card and subtitle lines. An **intro** plays when the mission starts, and
+its enemies then become wave 1: they don't vanish, they start fighting from where the cutscene left them.
+
+1. Open **Blackwood Mod SDK > Cutscene Kit** and press **New**. Tick **Intro** for a mission intro.
+2. **Shots.** Each shot is a camera that moves from a start view to an end view. Move the Scene view to where the shot
+   starts and press **Start = Scene View**, then to where it ends and press **End = Scene View**. **Look From Start** and
+   **Look From End** put the Scene view back there. Set each shot's length and field of view.
+   * **From The Shot Before**: how one shot turns into the next. *Blend* glides between the two cameras, *Fade* dips
+     to black and cuts there, *Cut* cuts. *Auto* (the default) blends when the two cameras are close and fades when
+     they're far apart: a long blend flies the camera through walls.
+   * The camera moves at an even speed and keeps moving through cuts; it only eases in at the very start and settles
+     at the very end. **Fade In From Black** opens the cutscene from black.
+3. **Player.** Leave **Player clip** empty to keep the player in the gameplay pose (gun out), or pick one of the game's
+   animations (idle, walk, sprint, walk in fixing a cuff).
+4. **Enemies.** With **Enemies from wave 1** ticked, the cutscene uses wave 1's enemies (same types, guns and pool):
+   regenerate the waves and they follow. Each enemy has a red start mark and a green end mark in the Scene view; drag
+   them. It walks from start to end (pick the walk: gun up, gun down, fists up) and then plays an action (aim, taunt,
+   back off) facing the player. The kit warns when a walk goes into something solid.
+5. **Title** and **subtitles**: the big title, a smaller line under it, and timed subtitle lines.
+6. **Camera hand-over** turns the player's camera to the last shot's view when the cutscene ends, so gameplay picks up
+   looking the same way. **Turn player** turns the player with it. **End On The Game Camera** (on by default) makes
+   the last shot end exactly where the game's camera will be, behind the player's right shoulder, so there's no jump
+   into gameplay: start the last shot behind the player and the kit sets where it ends.
+7. **Skippable**: players can hold to skip.
+8. Press **Build**. It makes the Timeline, the cameras and the tracks, and wires an intro into the mission's first
+   stage. **Open Timeline** to fine-tune; but Build remakes the tracks from the plan, so keep changes in the kit.
+9. Test in the game.
+
+The cutscene's plan is saved next to its Timeline (`<name>.cutscene.asset`) and is editor-only: it isn't packed
+into the mod. Regenerating waves in the Wave Kit rebuilds intros by itself, so they keep playing before wave 1.
+
+Animations: the SDK ships a short list of the game's humanoid clips (`Packages/com.blkwd.modsdk/Animations`). They
+work on the player, the game's enemies and any humanoid model. You can also set your own clip on the player.
+People who aren't enemies (bystanders, a contact) aren't in the kit yet: place your own humanoid model and animate
+it on the Timeline yourself.
 
 ---
 
@@ -249,6 +350,7 @@ at that message.
 | `PROJECT_LAYERS` | Warning | Your layers differ from the game's. Run **Set Up Project**. |
 | `PROJECT_TAGS` | Info | Some of the game's tags are missing. Run **Set Up Project**. |
 | `RENDER_PIPELINE` | Error | The project isn't on HDRP: materials would be pink in the game. Run **Set Up Project**. |
+| `NAV_AGENT` | Warning | The NavMesh agent size differs from the game's enemies, so the NavMesh leads them through gaps they don't fit. Run **Set Up Project**, then bake the NavMesh again. |
 | `HDRP_SETTINGS` | Warning | HDRP is on, but not with the game's settings. Run **Set Up Project**. |
 | `LOOK_DEFAULT_PROFILE` | Error | HDRP isn't set up like the game. Run **Set Up Project**. |
 | `STEAM_AUDIO_DUPLICATE` | Error | Delete the project's own Steam Audio; the SDK brings the game's. |
@@ -292,6 +394,8 @@ at that message.
 | `GAME_PREFAB_UNKNOWN` | Error | A game prop placeholder asks for a prop this game version doesn't have. Replace it from **Game Prefabs**. |
 | `GAME_PREFAB_BROKEN` | Info | That game prop has missing scripts in the game itself; it behaves as in the game's levels. |
 | `GAME_PREFAB_NAVMESH` | Warning | Set the NavMesh Surface's **Collect Objects** to *All* and bake again, or enemies walk through solid props. |
+| `NAV_LAYERS` | Warning | The NavMesh Surface bakes render meshes or misses layers enemies collide with, so the NavMesh runs through solid things. **NavMesh > Set Up and Bake**. |
+| `NAV_COVER` | Warning | Cover volumes don't keep the NavMesh off them, so enemies path through low cover and get stuck. **NavMesh > Set Up and Bake**. |
 | `TAKEDOWN_WALL` | Warning | A wall takedown has no Level wall behind it. |
 
 ### Enemies and waves
@@ -306,6 +410,17 @@ at that message.
 | `PICKUP_WEAPON` | Error | A weapon pickup names a gun the game doesn't have, so nothing appears. **Create > Set Weapon of Selected Pickups...**. |
 | `PICKUP_WEAPON_CAP` | Error | Pickups of one gun plus the most enemies holding it in one wave are more than the game's pool has. Use another gun for some. |
 | `PICKUP_ATTACHMENTS` | Error | Weapon pickups can't carry attachments. Clear the pickup's weapon mod config; to hand out a fitted gun, set it in the starting loadout (**Mod Rules > Attachments**). |
+
+### Cutscenes
+
+| Code | | What to do |
+|---|---|---|
+| `CUTSCENE_NO_TIMELINE` | Error | The cutscene has no Timeline, or its Director Script isn't set. Press **Build** in the Cutscene Kit. |
+| `CUTSCENE_CAMERA` | Error | No Cinemachine track named `cameraTrack`: the game only puts that track on screen. |
+| `CUTSCENE_ENEMIES_STUCK` | Error | The cutscene spawns enemies but never hands them to an encounter: they'd stand frozen after it. Press **Build**. |
+| `CUTSCENE_ENEMY_TRACK` | Warning | An enemy has no `_GetXEnemy` track and stands where it spawned. |
+| `CUTSCENE_CAMERA_PRIORITY` | Warning | A cutscene camera's priority isn't -1, so it can take over the game camera outside the cutscene. |
+| `CUTSCENE_INTRO` | Warning | An intro isn't played by the mission's first stage. Press **Build**. |
 
 ### Rules
 
@@ -325,6 +440,27 @@ at that message.
 | `RULES_NO_RESERVE` | Warning | A weapon starts with 0 reserve rounds: only its loaded magazine, then pickups. |
 | `RULES_UNARMED` | Info | No weapons and no melee item: fine for a pickup-only map. |
 
+### Time trials
+
+| Code | | What to do |
+|---|---|---|
+| `RACE_NO_START` | Error | There's a track but no Car Start. Place one in the **Race Kit**. |
+| `RACE_CAR_UNKNOWN` | Error | The Car Start names a car the game doesn't have. Pick one in the **Race Kit**. |
+| `RACE_NO_CHECKPOINTS` | Error | The track has no checkpoints. It needs at least the finish line. |
+| `RACE_CHECKPOINT_MISSING` | Error | The checkpoint list has an empty slot (a deleted gate). Remove it in the **Race Kit**. |
+| `RACE_CHECKPOINT_TWICE` | Error | The same gate is in the list twice. Place another gate instead. |
+| `RACE_START_IN_GATE` | Error | The Car Start is inside the first gate, so it would count before the car moves. |
+| `RACE_LAPS` | Error / Warning | Laps below 1, or a very long race. |
+| `RACE_START_AIR` | Warning | Nothing to drive on under the Car Start: the car would fall. |
+| `RACE_GATE_AIR` | Warning | Nothing under a gate. A reset puts the car there. **Put gates on the ground**. |
+| `RACE_GATE_FACING` | Warning | The car reaches a gate from the side or the wrong way; only driving forward through it counts. **Aim gates along the route**. |
+| `RACE_GATE_SIZE` | Warning | A very small gate is easy to miss. Make it as wide as the road. |
+| `RACE_FINISH_FAR`, `RACE_FINISH_BEHIND` | Warning | On a circuit the finish line should be just in front of the Car Start. |
+| `RACE_CHECKPOINT_UNUSED` | Warning | Gates that aren't in the track's list do nothing. |
+| `RACE_MULTI_START`, `RACE_MULTI_TRACK` | Warning | More than one: the game uses the first. |
+| `RACE_FREE_DRIVE` | Info | A Car Start without a track: the player just drives around. |
+| `CORE_IN_MOD` (car parts) | Error | Mods can't carry the game's car parts (CarEntities and the like). The Car Start brings the car. |
+
 ### Cover
 
 | Code | | What to do |
@@ -342,12 +478,23 @@ at that message.
 | Code | | What to do |
 |---|---|---|
 | `LIGHTING_NOT_BAKED`, `PROBES_NOT_BAKED`, `REFLECTIONS_NOT_BAKED` | Warning | **Blackwood Mod SDK > Lighting > Bake Lighting**. |
+| `PROBES_NO_SKY` | Warning | The probe lighting is baked without sky light, so the shade comes out nearly black in the game. **Lighting > Bake Lighting** sets the static lighting sky from the stage look and bakes again. |
+| `DAYLIGHT_EXPOSURE` | Warning | A full-daylight sun with the game's automatic exposure, which stops at EV 14: sunlit surfaces burn out to white and skin turns orange. **Lighting > Exposure...**, about EV 14.5. |
 | `MULTIPLE_SUNS` | Warning | More than one sun is on. Imported environments often bring their own sun, which doubles the daylight and washes the level out in the game. Turn it off and keep the Sun from **GameObject > Blackwood Mod SDK > Lighting > Sun and Moon**. |
 | `MATERIAL_TOO_WHITE` | Warning | Untextured materials near pure white blow out in the game: its exposure is set for real surfaces. Use a grey Base Color (0.3-0.6) or a texture. |
 | `VOLUME_LAYER` | Error | A volume isn't on the **PostProcess** layer. The game's camera only reads that layer, so the look wouldn't show in the game (the Scene view shows every layer). Set the layer, or pick the look again with **Lighting > Stage Look...**. |
-| `LOOK_NOT_GAME` | Error | Volumes have to use one of the game's stage looks: **Lighting > Stage Look...**. |
+| `LOOK_NOT_GAME` | Error | Volumes have to use one of the game's stage looks (**Lighting > Stage Look...**) or be the exposure adjustment (**Lighting > Exposure...**). |
+| `EXPOSURE_RANGE` | Error | The exposure adjustment is outside -2..16 EV, or the baked light is more than x32. Set it in **Lighting > Exposure...**. |
 | `NO_STAGE_LOOK` | Warning | Pick a stage look. |
+| `SHADOWS_ONE_SIDED` | Info | Static renderers cast shadows from one side only; single-sided walls and roofs leak light. **Lighting > Two-Sided Shadows**, then bake again. |
 | `NO_OCCLUSION` | Info | Big level: bake occlusion culling (Window > Rendering > Occlusion Culling). |
+
+### Performance
+
+| Code | | What to do |
+|---|---|---|
+| `PERF_RENDERERS` | Warning | More than about 4000 renderers: the game will run slowly however small each one is. **Blackwood Mod SDK > Optimize Level...** removes the hidden ones and merges the rest. |
+| `PERF_COLLIDERS` | Warning | More than about 3000 mesh colliders: physics, bullets and the enemies' sight checks slow down. **Optimize Level...** merges them; small props often need no collider at all. |
 
 ### Sound
 
@@ -373,9 +520,14 @@ at that message.
   Project** and build again.
 * **Objects are on the wrong layer in the game** (the player falls through, enemies see through walls). Run **Set Up
   Project** and build again; layers are stored by number.
-* **Enemies walk through props or stand still.** Bake the NavMesh after placing solid props, with **Collect Objects:
-  All**. Check the cover warnings.
-* **The level is too dark or flat in the game.** Bake the lighting, and pick a stage look.
+* **Enemies walk through props, get stuck at low cover or stand still.** **NavMesh > Set Up and Bake** after placing
+  solid props. Check the NavMesh and cover warnings.
+* **The level is too dark or flat in the game.** Bake the lighting, and pick a stage look. Shade nearly black after a
+  bake: bake again with **Bake Lighting** (it sets the sky the bake uses).
+* **An outdoor level is washed out white, skin looks orange.** Full sun is past the game's automatic exposure: **Lighting >
+  Exposure...**, about EV 14.5.
+* **The game runs slowly in the level.** Too many separate objects: **Optimize Level...** (see the validator's PERF_
+  warnings).
 * **Publishing says Steam isn't running / the account doesn't own the game.** Start Steam with the account that owns
   Blackwood and try again.
 * **The game says the mod was made for an older version.** See **When the game updates**.

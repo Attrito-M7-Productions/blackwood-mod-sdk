@@ -119,8 +119,11 @@ namespace Blackwood.ModSdk.Editor
             // the game's Sun/Moon rig (realtime, physical units) unless the modder lit it already
             if (!Object.FindObjectsByType<Light>(FindObjectsInactive.Include).Any(l => l.gameObject.scene == scene && l.type == LightType.Directional))
             {
+                bool hadExposure = LookKit.FindExposure(scene) != null;
                 LookKit.AddLightRig(LookKit.Rig.Day);
                 report.Add("added the game's day Sun (130000 lux, soft shadows) and Moon (0.5 lux), both realtime like the game's levels");
+                if (!hadExposure && LookKit.FindExposure(scene) != null)
+                    report.Add($"daylight exposure EV {LookKit.DaylightEv} (Lighting > Exposure): the game's automatic exposure stops short of full sun");
             }
 
             // stage look, like the game's visual stages: one global volume with a game look
@@ -163,6 +166,9 @@ namespace Blackwood.ModSdk.Editor
             rp.center = bounds.center - rp.transform.position;
             report.Add("baked reflection probe over the level (add more for rooms with their own look)");
 
+            var skyNote = LookKit.SyncStaticSky(scene);
+            if (skyNote != null) report.Add(skyNote);
+
             if (!Lightmapping.TryGetLightingSettings(out var current) || !IsPreset(current))
             {
                 var draft = Preset(false);
@@ -173,6 +179,37 @@ namespace Blackwood.ModSdk.Editor
             Undo.CollapseUndoOperations(group);
             EditorSceneManager.MarkSceneDirty(scene);
             return string.Join("\n", report) + "\n\nThen: Blackwood Mod SDK > Lighting > Bake Lighting.";
+        }
+
+        // ---------------------------------------------------------------- two-sided shadows
+
+        public const string TwoSidedMenu = "Blackwood Mod SDK/Lighting/Two-Sided Shadows";
+
+        /// <summary>
+        /// Every renderer that casts shadows casts them from both sides. Asset-store buildings are often single-sided
+        /// shells: where a wall's back faces the sun it isn't in the shadow map, and sunlight lands on the ground behind it.
+        /// Costs a little shadow-map time, nothing else. Returns how many renderers changed.
+        /// </summary>
+        public static int MakeShadowsTwoSided(Scene scene)
+        {
+            int n = 0;
+            foreach (var r in scene.GetRootGameObjects().SelectMany(g => g.GetComponentsInChildren<MeshRenderer>(true)))
+            {
+                if (r.shadowCastingMode != ShadowCastingMode.On) continue;
+                Undo.RecordObject(r, "Two-sided shadows");
+                r.shadowCastingMode = ShadowCastingMode.TwoSided;
+                n++;
+            }
+            if (n > 0) EditorSceneManager.MarkSceneDirty(scene);
+            return n;
+        }
+
+        [MenuItem(TwoSidedMenu, priority = 35)]
+        static void MenuTwoSided()
+        {
+            int n = MakeShadowsTwoSided(SceneManager.GetActiveScene());
+            EditorUtility.DisplayDialog("Two-Sided Shadows", n == 0 ? "Every shadow caster is already two-sided (or casts no shadows)."
+                : $"{n} renderer(s) now cast shadows from both sides. Rebake the lighting if the scene has baked shadows.", "OK");
         }
 
         // ---------------------------------------------------------------- bake
@@ -188,6 +225,8 @@ namespace Blackwood.ModSdk.Editor
                 UsePreset(false);
                 EditorSceneManager.SaveScene(scene);
             }
+            // bakes take their sky light from the static lighting sky: without it the probes get none (black shade)
+            if (LookKit.SyncStaticSky(scene) != null) EditorSceneManager.SaveScene(scene);
             // lightmaps, shadowmask, probe volume and reflection probes all bake here, into the scene's folder in the mod
             Lightmapping.BakeAsync();
         }

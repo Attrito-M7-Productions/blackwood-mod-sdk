@@ -1,9 +1,9 @@
 {
-  "sdkVersion": "0.18.7",
+  "sdkVersion": "0.21.0",
   "gameVersion": "0.1.0",
   "unityVersion": "6000.5.3f1",
-  "stubSha256": "d8ec9353784999c49af63f9ebc79f57471512ac313dbf8aab7db61d6c95496fa",
-  "builtUtc": "2026-11-29T12:41:28Z",
+  "stubSha256": "fd0f3295d9d5e53a3be8a711cbda8689df565e120b09f8be940a4ba15176c5d7",
+  "builtUtc": "2026-12-06T10:53:29Z",
   "enemyPoolTypes": [
     "Default Enemy"
   ],
@@ -2247,6 +2247,245 @@
       ]
     }
   ],
+  "cars": [
+    "player_car"
+  ],
+  "animations": [
+    {
+      "id": "player_idle",
+      "file": "player_idle.anim",
+      "label": "Player: idle (unarmed)",
+      "role": "player",
+      "length": 2.0,
+      "loop": true,
+      "averageSpeed": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0
+      }
+    },
+    {
+      "id": "player_walk",
+      "file": "player_walk.anim",
+      "label": "Player: walk",
+      "role": "player",
+      "length": 0.7666667103767395,
+      "loop": true,
+      "averageSpeed": {
+        "x": 0.05066993087530136,
+        "y": 0.0,
+        "z": 2.1730620861053467
+      }
+    },
+    {
+      "id": "player_walk_stop",
+      "file": "player_walk_stop.anim",
+      "label": "Player: walk, stop",
+      "role": "player",
+      "length": 1.1333333253860474,
+      "loop": false,
+      "averageSpeed": {
+        "x": 0.07674252241849899,
+        "y": 0.0,
+        "z": 0.7581712007522583
+      }
+    },
+    {
+      "id": "player_sprint",
+      "file": "player_sprint.anim",
+      "label": "Player: sprint",
+      "role": "player",
+      "length": 0.9333333969116211,
+      "loop": true,
+      "averageSpeed": {
+        "x": -0.1384194940328598,
+        "y": 0.0,
+        "z": 4.215059757232666
+      }
+    },
+    {
+      "id": "player_fix_cuff",
+      "file": "player_fix_cuff.anim",
+      "label": "Player: walk in, fix cuff",
+      "role": "player",
+      "length": 5.333333492279053,
+      "loop": false,
+      "averageSpeed": {
+        "x": 0.00032786483643576503,
+        "y": 0.0,
+        "z": 1.0457171201705933
+      }
+    },
+    {
+      "id": "enemy_rifle_idle",
+      "file": "enemy_rifle_idle.anim",
+      "label": "Enemy: rifle idle",
+      "role": "enemy",
+      "length": 8.666666984558105,
+      "loop": true,
+      "averageSpeed": {
+        "x": 5.412846917351999e-07,
+        "y": 0.0,
+        "z": 1.0058283805847168e-07
+      }
+    },
+    {
+      "id": "enemy_rifle_aim",
+      "file": "enemy_rifle_aim.anim",
+      "label": "Enemy: rifle aimed",
+      "role": "enemy",
+      "length": 9.233333587646484,
+      "loop": true,
+      "averageSpeed": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0
+      }
+    },
+    {
+      "id": "enemy_walk_armed",
+      "file": "enemy_walk_armed.anim",
+      "label": "Enemy: walk, gun up",
+      "role": "enemy",
+      "length": 0.7333333492279053,
+      "loop": true,
+      "averageSpeed": {
+        "x": 0.03919949010014534,
+        "y": 0.0,
+        "z": 2.5489604473114014
+      }
+    },
+    {
+      "id": "enemy_walk",
+      "file": "enemy_walk.anim",
+      "label": "Enemy: walk, gun down",
+      "role": "enemy",
+      "length": 0.7333333492279053,
+      "loop": true,
+      "averageSpeed": {
+        "x": 0.06123701483011246,
+        "y": 0.0,
+        "z": 2.4295613765716553
+      }
+    },
+    {
+      "id": "enemy_walk_combat",
+      "file": "enemy_walk_combat.anim",
+      "label": "Enemy: walk, fists up",
+      "role": "enemy",
+      "length": 1.0666667222976685,
+      "loop": true,
+      "averageSpeed": {
+        "x": 0.040482424199581146,
+        "y": 0.0,
+        "z": 1.4292384386062622
+      }
+    },
+    {
+      "id": "enemy_combat_idle",
+      "file": "enemy_combat_idle.anim",
+      "label": "Enemy: fists up idle",
+      "role": "enemy",
+      "length": 6.633333683013916,
+      "loop": true,
+      "averageSpeed": {
+        "x": -2.5727786567841804e-09,
+        "y": 0.0,
+        "z": -9.54605616776405e-10
+      }
+    },
+    {
+      "id": "enemy_taunt_rifle_1",
+      "file": "enemy_taunt_rifle_1.anim",
+      "label": "Enemy: taunt with rifle 1",
+      "role": "enemy",
+      "length": 2.1000001430511475,
+      "loop": false,
+      "averageSpeed": {
+        "x": 1.7942627891898155e-05,
+        "y": 0.0,
+        "z": 5.682837127096718e-06
+      }
+    },
+    {
+      "id": "enemy_taunt_rifle_2",
+      "file": "enemy_taunt_rifle_2.anim",
+      "label": "Enemy: taunt with rifle 2",
+      "role": "enemy",
+      "length": 1.3666667938232422,
+      "loop": false,
+      "averageSpeed": {
+        "x": -3.0884984880685806e-07,
+        "y": 0.0,
+        "z": 4.0670857970326324e-07
+      }
+    },
+    {
+      "id": "enemy_taunt_1",
+      "file": "enemy_taunt_1.anim",
+      "label": "Enemy: taunt 1",
+      "role": "enemy",
+      "length": 2.133333444595337,
+      "loop": false,
+      "averageSpeed": {
+        "x": 0.06772115081548691,
+        "y": 0.0,
+        "z": -0.21753767132759094
+      }
+    },
+    {
+      "id": "enemy_taunt_2",
+      "file": "enemy_taunt_2.anim",
+      "label": "Enemy: taunt 2",
+      "role": "enemy",
+      "length": 2.066666841506958,
+      "loop": false,
+      "averageSpeed": {
+        "x": 0.0711614340543747,
+        "y": 0.0,
+        "z": -0.17997844517230988
+      }
+    },
+    {
+      "id": "enemy_back_off",
+      "file": "enemy_back_off.anim",
+      "label": "Enemy: back off",
+      "role": "enemy",
+      "length": 3.2333335876464844,
+      "loop": false,
+      "averageSpeed": {
+        "x": 0.0009226716938428581,
+        "y": 0.0,
+        "z": -0.6553229093551636
+      }
+    },
+    {
+      "id": "npc_idle",
+      "file": "npc_idle.anim",
+      "label": "NPC: idle",
+      "role": "any",
+      "length": 3.1666667461395264,
+      "loop": true,
+      "averageSpeed": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0
+      }
+    },
+    {
+      "id": "npc_walk",
+      "file": "npc_walk.anim",
+      "label": "NPC: walk",
+      "role": "any",
+      "length": 1.2666667699813843,
+      "loop": true,
+      "averageSpeed": {
+        "x": -0.014863729476928711,
+        "y": 0.0,
+        "z": 1.0788923501968384
+      }
+    }
+  ],
   "layers": [
     "Default",
     "TransparentFX",
@@ -2290,6 +2529,12 @@
     "GTag_NoStep",
     "car"
   ],
+  "navAgent": {
+    "radius": 0.31,
+    "height": 1.62,
+    "slope": 30.0,
+    "climb": 0.47
+  },
   "steamAudioVersion": "4.6.0",
   "steamworksVersion": "2024.8.0",
   "steamAppId": 3639070,

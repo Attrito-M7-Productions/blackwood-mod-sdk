@@ -83,6 +83,11 @@ namespace Blackwood.ModSdk.Editor
                 Add(Severity.Warning, "PROJECT_LAYERS",
                     $"{layerDiff.Count} layer(s) differ from the game's (first: {layerDiff[0]}). Mods store layers by number, so the game " +
                     "would see your objects on the wrong layer. Run " + ProjectSetup.MenuPath.Replace("/", " > ") + ".");
+            var agentDiff = ProjectSetup.NavAgentMismatches();
+            if (agentDiff.Count > 0)
+                Add(Severity.Warning, "NAV_AGENT",
+                    $"This project's NavMesh agent isn't the game's ({string.Join(", ", agentDiff)}). Your NavMesh is baked with it: enemies would " +
+                    "be sent over steps and gaps they can't take. Run " + ProjectSetup.MenuPath.Replace("/", " > ") + ", then bake the NavMesh again.");
             var tagsMissing = ProjectSetup.MissingTags();
             if (tagsMissing.Count > 0)
                 Add(Severity.Info, "PROJECT_TAGS", $"{tagsMissing.Count} of the game's tags are not in this project (e.g. {tagsMissing[0]}). " +
@@ -198,6 +203,7 @@ namespace Blackwood.ModSdk.Editor
                                 missing += GameObjectUtility.GetMonoBehavioursWithMissingScriptCount(t.gameObject);
                         if (missing > 0) Add(Severity.Error, "MISSING_SCRIPT", $"{missing} component(s) with a missing script in the scene.", sp);
                         CheckGameObjects(scene.GetRootGameObjects(), sp, info, issues, presets);
+                        CheckRace(scene.GetRootGameObjects(), sp, info, issues);
                         if (!(already.IsValid() && already.isLoaded)) EditorSceneManager.CloseScene(scene, true);
                     }
             }
@@ -220,6 +226,100 @@ namespace Blackwood.ModSdk.Editor
                     "Move them into the mod folder if they are yours.");
 
             return issues;
+        }
+
+        /// <summary>
+        /// Time trial checks (Race Kit): one car start and one track, the car a car the game has, checkpoints in a
+        /// drivable order and facing the way the car goes through them, ground under the start and every gate (a reset
+        /// puts the car there), and on a circuit the finish just in front of the car.
+        /// </summary>
+        public static void CheckRace(GameObject[] roots, string path, SdkInfo info, List<Issue> issues)
+        {
+            var trackT = Type.GetType("BW_RaceTrack, Assembly-CSharp");
+            var startT = Type.GetType("BW_RaceCarStart, Assembly-CSharp");
+            var gateT = Type.GetType("BW_RaceCheckpoint, Assembly-CSharp");
+            if (trackT == null || startT == null || gateT == null || roots == null) return;
+            void Add(Severity s, string code, string msg) => issues.Add(new Issue(s, code, msg, path));
+
+            var tracks = roots.SelectMany(r => r.GetComponentsInChildren(trackT, true)).ToList();
+            var starts = roots.SelectMany(r => r.GetComponentsInChildren(startT, true)).ToList();
+            var allGates = roots.SelectMany(r => r.GetComponentsInChildren(gateT, true)).ToList();
+            if (tracks.Count == 0 && starts.Count == 0)
+            {
+                if (allGates.Count > 0)
+                    Add(Severity.Warning, "RACE_CHECKPOINT_UNUSED", $"{allGates.Count} checkpoint(s) but no track: they do nothing. Create the track in Blackwood Mod SDK > Race Kit.");
+                return;
+            }
+
+            if (starts.Count > 1) Add(Severity.Warning, "RACE_MULTI_START", $"{starts.Count} car starts: the game uses the first ('{starts[0].name}'). Remove the others.");
+            if (tracks.Count > 1) Add(Severity.Warning, "RACE_MULTI_TRACK", $"{tracks.Count} tracks: the game uses the first ('{tracks[0].name}'). Remove the others.");
+            if (tracks.Count > 0 && starts.Count == 0)
+                Add(Severity.Error, "RACE_NO_START", "There's a track but no Car Start: the race needs the car. Place one in the Race Kit.");
+            if (starts.Count > 0 && tracks.Count == 0)
+                Add(Severity.Info, "RACE_FREE_DRIVE", "Car Start without a track: the player just drives around, no timing.");
+
+            Component start = starts.Count > 0 ? starts[0] : null;
+            if (start != null)
+            {
+                string car = new SerializedObject(start).FindProperty("carId").stringValue;
+                var cars = info != null && info.cars != null && info.cars.Length > 0 ? info.cars : new[] { RaceKit.DefaultCar };
+                if (Array.IndexOf(cars, car) < 0)
+                    Add(Severity.Error, "RACE_CAR_UNKNOWN", $"Car '{car}' isn't one of the game's cars ({string.Join(", ", cars)}). Pick one in the Race Kit.");
+                if (!Physics.Raycast(start.transform.position + Vector3.up * 2f, Vector3.down, 6f, ~0, QueryTriggerInteraction.Ignore))
+                    Add(Severity.Warning, "RACE_START_AIR", $"Nothing to drive on under the Car Start ('{start.name}'): the car would fall. Put it on the road.");
+            }
+            if (tracks.Count == 0) return;
+
+            var track = tracks[0];
+            var so = new SerializedObject(track);
+            int laps = so.FindProperty("laps").intValue;
+            if (laps < 1) Add(Severity.Error, "RACE_LAPS", "Laps must be at least 1 (1 = a point-to-point track).");
+            else if (laps > 20) Add(Severity.Warning, "RACE_LAPS", $"{laps} laps is a very long race.");
+
+            var list = so.FindProperty("checkpoints");
+            var gates = new List<Component>();
+            for (int i = 0; i < list.arraySize; i++) gates.Add(list.GetArrayElementAtIndex(i).objectReferenceValue as Component);
+            if (gates.Count == 0) { Add(Severity.Error, "RACE_NO_CHECKPOINTS", "The track has no checkpoints. It needs at least the finish line."); return; }
+            if (gates.Any(g => g == null)) { Add(Severity.Error, "RACE_CHECKPOINT_MISSING", "The track's checkpoint list has an empty slot (a deleted checkpoint). Remove it in the Race Kit."); return; }
+            var twice = gates.GroupBy(g => g).FirstOrDefault(x => x.Count() > 1);
+            if (twice != null) Add(Severity.Error, "RACE_CHECKPOINT_TWICE", $"'{twice.Key.name}' is in the checkpoint list more than once. Each gate counts once per lap; place another gate instead.");
+            int unused = allGates.Count(g => !gates.Contains(g));
+            if (unused > 0) Add(Severity.Warning, "RACE_CHECKPOINT_UNUSED", $"{unused} checkpoint(s) aren't in the track's list, so they do nothing. Add them in the Race Kit or delete them.");
+
+            Vector3 prev = start != null ? start.transform.position : gates[0].transform.position;
+            for (int i = 0; i < gates.Count; i++)
+            {
+                var g = gates[i];
+                var size = new SerializedObject(g).FindProperty("size").vector3Value;
+                string label = i == gates.Count - 1 ? "the finish line" : $"checkpoint {i + 1} ('{g.name}')";
+                if (size.x < 4f || size.y < 2f || size.z < 1f)
+                    Add(Severity.Warning, "RACE_GATE_SIZE", $"The gate of {label} is very small ({size.x:0.#} x {size.y:0.#} x {size.z:0.#} m): the car can easily miss it. Make it as wide as the road, at least 4 x 2 x 1 m.");
+                Vector3 dir = g.transform.position - prev; dir.y = 0f;
+                Vector3 fwd = g.transform.forward; fwd.y = 0f;
+                if (dir.sqrMagnitude > 1f && Vector3.Dot(fwd.normalized, dir.normalized) < 0.2f)
+                    Add(Severity.Warning, "RACE_GATE_FACING", $"The car reaches {label} from the side or the wrong way: only driving forward through a gate (its blue arrow) counts. Use 'Aim gates along the route' in the Race Kit.");
+                if (!Physics.Raycast(g.transform.position + Vector3.up * 1f, Vector3.down, 4f, ~0, QueryTriggerInteraction.Ignore))
+                    Add(Severity.Warning, "RACE_GATE_AIR", $"Nothing to drive on under {label}: a reset puts the car there. Use 'Put gates on the ground'.");
+                prev = g.transform.position;
+            }
+
+            if (start != null)
+            {
+                var first = gates[0];
+                var fs = new SerializedObject(first).FindProperty("size").vector3Value;
+                var local = Quaternion.Inverse(first.transform.rotation) * (start.transform.position - (first.transform.position + first.transform.up * fs.y * 0.5f));
+                if (Mathf.Abs(local.x) <= fs.x * 0.5f && Mathf.Abs(local.y) <= fs.y * 0.5f && Mathf.Abs(local.z) <= fs.z * 0.5f)
+                    Add(Severity.Error, "RACE_START_IN_GATE", "The Car Start is inside the first checkpoint's gate: it would count as passed before the car moves. Move one of them.");
+                if (laps > 1)
+                {
+                    var finish = gates[gates.Count - 1].transform.position;
+                    float d = Vector3.Distance(finish, start.transform.position);
+                    if (d > 60f)
+                        Add(Severity.Warning, "RACE_FINISH_FAR", $"On a circuit ({laps} laps) the finish line should be just in front of the Car Start (it's {d:0} m away): every lap ends there and the next starts.");
+                    else if (Vector3.Dot(start.transform.forward, finish - start.transform.position) <= 0f)
+                        Add(Severity.Warning, "RACE_FINISH_BEHIND", "On a circuit the finish line should be in front of the Car Start, not behind it.");
+                }
+            }
         }
 
         /// <summary>The mod's rules (Mod Rules window): weapons and melee items this game has, in the right slots.</summary>
@@ -322,7 +422,8 @@ namespace Blackwood.ModSdk.Editor
         {
             "JW_Global_script", "SceneLoadManager", "BW_EnemyPool", "BW_WeaponPool", "BW_MeleeItemPool",
             "BW_HitgraphicsPool", "BW_MagazinePool_Manager", "JW_Player_script", "JW_Cam_script",
-            "BW_HubDayManager", "BW_MainMenuManager_Steam", "BW_MissionComputerUI", "LoadSceneAsyncAfterDelay"
+            "BW_HubDayManager", "BW_MainMenuManager_Steam", "BW_MissionComputerUI", "LoadSceneAsyncAfterDelay",
+            "CarEntities", "SharedSingleData", "BW_PlayerCar_script", "BW_CarCamera_script"
         };
 
         // Game parts that write progress, Steam stats/achievements or run menus. The game refuses a mod that has one
@@ -652,6 +753,38 @@ namespace Blackwood.ModSdk.Editor
             if (hasProbeVolume && !apvBaked)
                 issues.Add(new Issue(Severity.Warning, "PROBES_NOT_BAKED",
                     "The probe volume has no baked data: moving things (enemies, the player, props) get no bounce light. Bake the lighting.", path));
+            // bakes take their sky light from the static lighting sky; without one the probes hold almost no light
+            if ((hasProbeVolume || apvBaked) && inScene && !LookKit.HasStaticSky(roots[0].scene))
+                issues.Add(new Issue(Severity.Warning, "PROBES_NO_SKY",
+                    "The scene has no static lighting sky, so its probe lighting is baked without sky light: in the game the shade comes out " +
+                    "nearly black. Blackwood Mod SDK > Lighting > Bake Lighting sets it from the stage look and bakes again.", path));
+
+            // full sun outdoors is past the game's automatic exposure (it stops at EV 14): the level burns out to white
+            var daySun = suns.FirstOrDefault(l => l.intensity >= LookKit.DaylightLux);
+            bool fixedExposure = all.OfType<UnityEngine.Rendering.Volume>().Any(v => v.enabled && v.gameObject.activeInHierarchy &&
+                (LookKit.IsExposureAdjust(v.sharedProfile) || (LookKit.IsGameLook(v.sharedProfile) && LookKit.HasActiveFixedExposure(v.sharedProfile))));
+            if (daySun != null && !fixedExposure)
+                issues.Add(new Issue(Severity.Warning, "DAYLIGHT_EXPOSURE",
+                    $"'{GetPath(daySun.transform)}' is full daylight ({daySun.intensity:0} lux), but the game's automatic exposure stops at EV {LookKit.GameAutoExposureCeiling:0}, " +
+                    "a stop short of sunlight: sunlit surfaces burn out to white, colours wash out and skin turns orange. " +
+                    $"Blackwood Mod SDK > Lighting > Exposure, about EV {LookKit.DaylightEv}.", path));
+
+            // performance: every renderer and mesh collider costs the game CPU time each frame, whatever its size.
+            // Imported city packs often bring tens of thousands of small pieces (Hong Kong Holdout's first cut: 28000
+            // renderers, unplayable; 816 after Optimize Level).
+            if (inScene)
+            {
+                int renderers = all.OfType<Renderer>().Count(r => r.enabled && r.gameObject.activeInHierarchy && !(r is ParticleSystemRenderer));
+                int meshColliders = all.OfType<MeshCollider>().Count(c => c.enabled && c.gameObject.activeInHierarchy);
+                if (renderers > PerfMaxRenderers)
+                    issues.Add(new Issue(Severity.Warning, "PERF_RENDERERS",
+                        $"{renderers} renderers in the scene (budget about {PerfMaxRenderers}): the game will run slowly however small each one is. " +
+                        "Blackwood Mod SDK > Optimize Level removes the ones no player can see and merges the rest.", path));
+                if (meshColliders > PerfMaxMeshColliders)
+                    issues.Add(new Issue(Severity.Warning, "PERF_COLLIDERS",
+                        $"{meshColliders} mesh colliders (budget about {PerfMaxMeshColliders}): physics, bullets and the AI's sight checks slow down. " +
+                        "Blackwood Mod SDK > Optimize Level merges them, or give small props no collider.", path));
+            }
 
             var unbakedReflections = all.OfType<ReflectionProbe>().Where(r => r.enabled && r.mode == UnityEngine.Rendering.ReflectionProbeMode.Baked)
                 .Where(r =>
@@ -675,13 +808,23 @@ namespace Blackwood.ModSdk.Editor
                     $"'{LayerMask.LayerToName(offLayer[0].gameObject.layer)}'). The game's camera only reads volumes on {LookKit.VolumeLayerName}, so the " +
                     "look wouldn't apply in the game (the Scene view reads every layer, so it looks right here). Set the object's layer to " +
                     $"{LookKit.VolumeLayerName}, or pick the look again with Lighting > Stage Look....", path));
-            var foreign = volumes.Where(v => v.sharedProfile != null && !LookKit.IsGameLook(v.sharedProfile)).ToList();
+            var foreign = volumes.Where(v => v.sharedProfile != null && !LookKit.IsGameLook(v.sharedProfile) && !LookKit.IsExposureAdjust(v.sharedProfile)).ToList();
             foreach (var v in volumes.Where(v => v.sharedProfile == null && v.HasInstantiatedProfile()))
                 foreign.Add(v);
             if (foreign.Count > 0)
                 issues.Add(new Issue(Severity.Error, "LOOK_NOT_GAME",
                     $"{foreign.Count} volume(s) use a profile that isn't one of the game's stage looks (first: '{GetPath(foreign[0].transform)}'). " +
-                    "Mods have to look like the game: use Blackwood Mod SDK > Lighting > Stage Look.", path));
+                    "Mods have to look like the game: use Blackwood Mod SDK > Lighting > Stage Look (and Lighting > Exposure for a level that needs " +
+                    "a fixed exposure or stronger baked light).", path));
+            foreach (var v in volumes.Where(v => LookKit.IsExposureAdjust(v.sharedProfile)))
+            {
+                v.sharedProfile.TryGet(out UnityEngine.Rendering.HighDefinition.Exposure ex);
+                v.sharedProfile.TryGet(out UnityEngine.Rendering.HighDefinition.IndirectLightingController ilc);
+                if (ex != null && ex.fixedExposure.overrideState && (ex.fixedExposure.value < LookKit.MinEv || ex.fixedExposure.value > LookKit.MaxEv))
+                    issues.Add(new Issue(Severity.Error, "EXPOSURE_RANGE", $"Exposure {ex.fixedExposure.value} is outside {LookKit.MinEv}..{LookKit.MaxEv} EV. Set it in Lighting > Exposure.", path));
+                if (ilc != null && ilc.indirectDiffuseLightingMultiplier.overrideState && ilc.indirectDiffuseLightingMultiplier.value > LookKit.MaxBaked)
+                    issues.Add(new Issue(Severity.Error, "EXPOSURE_RANGE", $"Baked light x{ilc.indirectDiffuseLightingMultiplier.value} is more than x{LookKit.MaxBaked}. Set it in Lighting > Exposure.", path));
+            }
             if (inScene && !volumes.Any(v => LookKit.IsGameLook(v.sharedProfile)))
                 issues.Add(new Issue(Severity.Warning, "NO_STAGE_LOOK",
                     "No stage look: the level renders with only the game's base look, like no level in the game does. " +
@@ -694,6 +837,7 @@ namespace Blackwood.ModSdk.Editor
         }
 
         const float SunMinLux = 10f;
+        public const int PerfMaxRenderers = 4000, PerfMaxMeshColliders = 3000;
 
         // the Sun of LookKit's light rig (Lighting/Sun)
         static bool IsRigSun(Light l) =>
@@ -810,6 +954,49 @@ namespace Blackwood.ModSdk.Editor
             }
         }
 
+        // Enemies collide with Default, Ignore Raycast, Level, CoverParkourOnly and StairCollider. A NavMesh baked from fewer
+        // layers (or from render meshes) runs through boxes and cover, and one over a low cover volume (a rubbish pile)
+        // sends enemies at something their capsule can't climb: they push into it and stay there.
+        static void CheckNavMesh(GameObject[] roots, string path, List<Issue> issues)
+        {
+            string fix = NavKit.BakeMenu.Replace("/", " > ");
+            foreach (var s in roots.SelectMany(r => r.GetComponentsInChildren<Unity.AI.Navigation.NavMeshSurface>(true)))
+            {
+                var problem = NavKit.SurfaceProblem(s);
+                if (problem != null)
+                    issues.Add(new Issue(Severity.Warning, "NAV_LAYERS",
+                        $"NavMesh Surface '{GetPath(s.transform)}' {problem}, but enemies collide with {string.Join(", ", NavKit.BakeLayerNames)}: " +
+                        $"they'd be sent through things and get stuck. Fix: {fix}", path));
+            }
+            var open = roots.SelectMany(r => r.GetComponentsInChildren<BoxCollider>(true)).Where(NavKit.IsCoverVolume).Where(b => !NavKit.IsBlocked(b)).ToList();
+            if (open.Count > 0)
+                issues.Add(new Issue(Severity.Warning, "NAV_COVER",
+                    $"{open.Count} cover volume(s) don't keep the NavMesh off them (first: '{GetPath(open[0].transform)}'). Low ones (piles, crates) get " +
+                    $"NavMesh on top that enemies can't climb, so they get stuck against them. Fix: {fix}", path));
+        }
+
+        static readonly HashSet<string> CutsceneErrors = new HashSet<string> { "CUTSCENE_NO_TIMELINE", "CUTSCENE_CAMERA", "CUTSCENE_ENEMIES_STUCK" };
+
+        static void CheckCutscenes(GameObject[] roots, string path, List<Issue> issues)
+        {
+            if (roots.Length == 0) return;
+            foreach (var (code, message, _) in CutsceneKit.Check(roots[0].scene))
+                issues.Add(new Issue(CutsceneErrors.Contains(code) ? Severity.Error : Severity.Warning, code, message, path));
+        }
+
+        // Asset-store buildings are often single-sided shells: where a wall's back faces the sun it drops out of the shadow
+        // map and lets sunlight onto the street behind it (bright patches on the ground in the shade). Two-sided shadows fix it.
+        static void CheckShadows(GameObject[] roots, string path, List<Issue> issues)
+        {
+            if (!roots.SelectMany(r => r.GetComponentsInChildren<Light>(true)).Any(l => l.type == LightType.Directional && l.shadows != LightShadows.None)) return;
+            var renderers = roots.SelectMany(r => r.GetComponentsInChildren<MeshRenderer>(true)).ToList();
+            int one = renderers.Count(r => r.shadowCastingMode == UnityEngine.Rendering.ShadowCastingMode.On);
+            if (one > 0 && !renderers.Any(r => r.shadowCastingMode == UnityEngine.Rendering.ShadowCastingMode.TwoSided))
+                issues.Add(new Issue(Severity.Info, "SHADOWS_ONE_SIDED",
+                    $"{one} renderer(s) cast one-sided shadows. If the sun leaks through walls (bright patches in the shade), the walls are single-sided: " +
+                    $"{LightingKit.TwoSidedMenu.Replace("/", " > ")}.", path));
+        }
+
         static void CheckGameObjects(GameObject[] roots, string path, SdkInfo info, List<Issue> issues, Dictionary<UnityEngine.Object, string> presets)
         {
             var reportedCore = new HashSet<string>();
@@ -822,6 +1009,9 @@ namespace Blackwood.ModSdk.Editor
             CheckHardpoints(roots, path, issues);
             CheckLevelLayers(roots, path, issues);
             CheckLighting(roots, path, issues);
+            CheckShadows(roots, path, issues);
+            CheckNavMesh(roots, path, issues);
+            CheckCutscenes(roots, path, issues);
             CheckSteamAudio(roots, path, issues);
 
             foreach (var root in roots)
@@ -857,6 +1047,17 @@ namespace Blackwood.ModSdk.Editor
                 }
 
                 CheckEvents(c, where, path, issues);
+
+                if (typeName == "bw_PostLibrary")
+                {
+                    var all = new SerializedObject(c).FindProperty("_AllPosts");
+                    int gone = 0;
+                    for (int i = 0; all != null && i < all.arraySize; i++) if (all.GetArrayElementAtIndex(i).objectReferenceValue == null) gone++;
+                    if (gone > 0)
+                        issues.Add(new Issue(Severity.Error, "POSTS_MISSING",
+                            $"Post Library '{where}' still lists {gone} post(s) that were deleted. The game's encounter coordinator throws on them, so enemies never " +
+                            $"get a post and stay where they spawned. Fix: {WaveKit.RefreshPostsMenu.Replace("/", " > ")}", path));
+                }
 
                 if (typeName == "bw_Encounter_Coordinator")
                 {

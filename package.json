@@ -1,6 +1,6 @@
 {
   "name": "com.blkwd.modsdk",
-  "version": "0.18.7",
+  "version": "0.21.0",
   "displayName": "Blackwood Mod SDK",
   "description": "Author levels, encounters and content for the game in the Unity editor, using the game's own components. Contains the stub Assembly-CSharp, validator and mod builder.",
   "unity": "6000.5",
