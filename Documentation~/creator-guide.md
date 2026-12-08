@@ -274,6 +274,10 @@ cutscene left them.
    regenerate the waves and they follow. Each enemy has a red start mark and a green end mark in the Scene view; drag
    them. It walks from start to end (pick the walk: gun up, gun down, fists up) and then plays an action (aim, taunt,
    back off) facing the player. The kit warns when a walk goes into something solid.
+   * Your own animations: pick *(your own clip)* in **Walk** or **Then** and set **Or Your Own Walk** / **Or Your Own
+     Clip**. Any humanoid clip works (import its model with Rig set to Humanoid; a Mixamo download is fine). A walk
+     needs root motion (leave Bake Into Pose off for XZ), and the enemy covers the clip's own speed, so a run reaches
+     the end mark sooner. The clips go into the mod with it.
 5. **Title** and **subtitles**: the big title, a smaller line under it, and timed subtitle lines.
 6. **Camera hand-over** turns the player's camera to the last shot's view when the cutscene ends, so gameplay picks up
    looking the same way. **Turn player** turns the player with it. **End On The Game Camera** (on by default) makes
@@ -302,7 +306,7 @@ fresh wave every round).
   Restarting the race doesn't play the intro again.
 
 Animations: the SDK ships a short list of the game's humanoid clips (`Packages/com.blkwd.modsdk/Animations`). They
-work on the player, the game's enemies and any humanoid model. You can also set your own clip on the player.
+work on the player, the game's enemies and any humanoid model. You can also use your own clips on the player and the enemies.
 People who aren't enemies (bystanders, a contact) aren't in the kit yet: place your own humanoid model and animate
 it on the Timeline yourself.
 

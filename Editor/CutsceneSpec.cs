@@ -37,7 +37,11 @@ namespace Blackwood.ModSdk.Editor
             [Tooltip("Seconds into the cutscene the enemy starts walking.")]
             [Min(0)] public float start;
             public string walk = "enemy_walk_armed";
+            [Tooltip("Your own humanoid walk (used when no game walk is picked). It needs root motion: the enemy moves as far as the clip does.")]
+            public AnimationClip customWalk;
             public string action = "enemy_rifle_aim";
+            [Tooltip("Your own humanoid clip after the walk (used when no game action is picked). It plays in place until the cutscene ends.")]
+            public AnimationClip customAction;
             public bool facePlayer = true;
             [HideInInspector] public bool faceCamera;
             [HideInInspector] public bool fromWave;

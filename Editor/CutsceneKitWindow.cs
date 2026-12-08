@@ -229,9 +229,12 @@ namespace Blackwood.ModSdk.Editor
                         }
                         if (!(spec.intro && spec.enemiesFromWave1)) EditorGUILayout.PropertyField(p.FindPropertyRelative("enemy"));
                         EditorGUILayout.PropertyField(p.FindPropertyRelative("start"), new GUIContent("Starts At (s)"));
-                        var w = ClipPopup("Walk", e.walk, "enemy", true);
-                        var a = ClipPopup("Then", e.action, "enemy", true);
-                        if (w != e.walk || a != e.action) { so.ApplyModifiedProperties(); Undo.RecordObject(spec, "Enemy animation"); e.walk = w; e.action = a; EditorUtility.SetDirty(spec); so.Update(); }
+                        var w = ClipPopup("Walk", e.walk, "enemy", true, "(your own clip)");
+                        if (w != e.walk) { so.ApplyModifiedProperties(); Undo.RecordObject(spec, "Enemy animation"); e.walk = w; EditorUtility.SetDirty(spec); so.Update(); }
+                        if (string.IsNullOrEmpty(e.walk)) EditorGUILayout.PropertyField(p.FindPropertyRelative("customWalk"), new GUIContent("Or Your Own Walk"));
+                        var a = ClipPopup("Then", e.action, "enemy", true, "(your own clip)");
+                        if (a != e.action) { so.ApplyModifiedProperties(); Undo.RecordObject(spec, "Enemy animation"); e.action = a; EditorUtility.SetDirty(spec); so.Update(); }
+                        if (string.IsNullOrEmpty(e.action)) EditorGUILayout.PropertyField(p.FindPropertyRelative("customAction"), new GUIContent("Or Your Own Clip"));
                         EditorGUILayout.PropertyField(p.FindPropertyRelative("facePlayer"));
                     }
                 }

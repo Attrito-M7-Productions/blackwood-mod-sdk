@@ -586,8 +586,10 @@ namespace Blackwood.ModSdk.Editor
         // Pooled enemies have no parent while they play, so the clip offsets are world positions.
         static void EnemyMoves(AnimationTrack track, CutsceneSpec.Enemy e, Vector3 face, float total, Result r, int i)
         {
-            var walk = GameClip(e.walk);
-            var action = GameClip(e.action);
+            var walk = GameClip(e.walk) ?? (string.IsNullOrEmpty(e.walk) ? e.customWalk : null);
+            var action = GameClip(e.action) ?? (string.IsNullOrEmpty(e.action) ? e.customAction : null);
+            if (walk != null && walk == e.customWalk && !walk.humanMotion) r.errors.Add($"Enemy {i + 1}: '{walk.name}' isn't a humanoid clip (set its model's Rig to Humanoid).");
+            if (action != null && action == e.customAction && !action.humanMotion) r.errors.Add($"Enemy {i + 1}: '{action.name}' isn't a humanoid clip (set its model's Rig to Humanoid).");
             Vector3 flat = e.to - e.from; flat.y = 0;
             float dist = flat.magnitude;
             float start = Mathf.Clamp(e.start, 0, total);
@@ -595,6 +597,8 @@ namespace Blackwood.ModSdk.Editor
             Quaternion heading = dist > 0.05f ? Quaternion.LookRotation(flat) : Quaternion.LookRotation(Flat(face - e.from));
             TimelineClip first = null, last = null;
 
+            if (walk != null && dist > 0.2f && walk == e.customWalk && new Vector2(walk.averageSpeed.x, walk.averageSpeed.z).magnitude < 0.1f)
+                r.notes.Add($"Enemy {i + 1}: your walk '{walk.name}' doesn't move (no root motion, or Bake Into Pose on): the enemy walks on the spot and stays at its start mark.");
             if (walk != null && dist > 0.2f)
             {
                 float speed = Mathf.Max(0.3f, new Vector2(walk.averageSpeed.x, walk.averageSpeed.z).magnitude);
