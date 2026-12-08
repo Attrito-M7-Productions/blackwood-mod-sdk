@@ -42,17 +42,19 @@ namespace Blackwood.ModSdk.Editor
             so = spec != null ? new SerializedObject(spec) : null;
         }
 
-        static string[] ClipIds(string role, bool allowNone, out string[] labels)
+        static bool GameClipOrCustom(CutsceneSpec spec) => !string.IsNullOrEmpty(spec.playerClip) || spec.playerCustomClip != null;
+
+        static string[] ClipIds(string role, bool allowNone, out string[] labels, string noneLabel = null)
         {
             var list = CutsceneKit.Animations(role);
             var ids = (allowNone ? new[] { "" } : new string[0]).Concat(list.Select(a => a.id)).ToArray();
-            labels = (allowNone ? new[] { role == "player" ? "(gameplay pose, gun out)" : "(none)" } : new string[0]).Concat(list.Select(a => a.label)).ToArray();
+            labels = (allowNone ? new[] { noneLabel ?? (role == "player" ? "(gameplay pose, gun out)" : "(none)") } : new string[0]).Concat(list.Select(a => a.label)).ToArray();
             return ids;
         }
 
-        static string ClipPopup(string label, string value, string role, bool allowNone)
+        static string ClipPopup(string label, string value, string role, bool allowNone, string noneLabel = null)
         {
-            var ids = ClipIds(role, allowNone, out var labels);
+            var ids = ClipIds(role, allowNone, out var labels, noneLabel);
             int i = System.Array.IndexOf(ids, value ?? "");
             if (i < 0) { ids = ids.Append(value).ToArray(); labels = labels.Append(value + " (not in this SDK)").ToArray(); i = ids.Length - 1; }
             int n = EditorGUILayout.Popup(label, i, labels);
@@ -70,7 +72,18 @@ namespace Blackwood.ModSdk.Editor
                 int idx = current != null ? all.IndexOf(current) : -1;
                 int pick = EditorGUILayout.Popup("Cutscene", idx, names);
                 if (pick != idx && pick >= 0) { Select(all[pick]); Selection.activeGameObject = all[pick].gameObject; }
-                if (GUILayout.Button("New", GUILayout.Width(50)))
+                bool raceScene = CutsceneKit.FindRaceTrack(scene) != null;
+                if (raceScene && GUILayout.Button(new GUIContent("New Race Intro", "Plays once the player is in the car, before the countdown: a flight along the track, ending behind the car."), GUILayout.Width(110)))
+                {
+                    var cd = CutsceneKit.CreateRace(scene, CutsceneSpec.RaceMoment.BeforeTheRace);
+                    if (cd != null) { Select(cd); Selection.activeGameObject = cd.gameObject; }
+                }
+                if (raceScene && GUILayout.Button(new GUIContent("New Finish", "Plays when the car crosses the finish line, before the results: shots around the car."), GUILayout.Width(80)))
+                {
+                    var cd = CutsceneKit.CreateRace(scene, CutsceneSpec.RaceMoment.AtTheFinish);
+                    if (cd != null) { Select(cd); Selection.activeGameObject = cd.gameObject; }
+                }
+                else if (!raceScene && GUILayout.Button("New", GUILayout.Width(50)))
                 {
                     var start = WaveKit.PlayerStart();
                     bool intro = all.All(c => c.name != CutsceneKit.IntroName);
@@ -79,7 +92,7 @@ namespace Blackwood.ModSdk.Editor
                     if (cd != null) { Select(cd); Selection.activeGameObject = cd.gameObject; }
                 }
             }
-            if (current == null) { EditorGUILayout.HelpBox("Make a cutscene with New, or select one in the Hierarchy. The first one is the intro: it plays before wave 1.", MessageType.Info); return; }
+            if (current == null) { EditorGUILayout.HelpBox("Make a cutscene with New, or select one in the Hierarchy. The first one is the intro: it plays before wave 1. Later ones can play before any other wave.", MessageType.Info); return; }
             if (spec == null)
             {
                 EditorGUILayout.HelpBox("This cutscene has no plan the kit can read (made by hand, or with an older SDK). Edit it in the Timeline window, or start a new plan: Build then replaces its timeline.", MessageType.Info);
@@ -89,11 +102,35 @@ namespace Blackwood.ModSdk.Editor
 
             so.Update();
             scroll = EditorGUILayout.BeginScrollView(scroll);
-            EditorGUILayout.PropertyField(so.FindProperty("intro"), new GUIContent("Intro (before wave 1)"));
-            if (spec.intro) EditorGUILayout.PropertyField(so.FindProperty("enemiesFromWave1"), new GUIContent("Enemies From Wave 1"));
+            bool hasTrack = CutsceneKit.FindRaceTrack(scene) != null;
+            if (hasTrack || spec.race != CutsceneSpec.RaceMoment.None)
+                EditorGUILayout.PropertyField(so.FindProperty("race"), new GUIContent("Race", "Before The Race: once the player is in the car, before the countdown. At The Finish: when the car crosses the line, before the results (moved onto the car)."));
+            bool racing = spec.race != CutsceneSpec.RaceMoment.None;
+            if (racing)
+            {
+                using (new EditorGUILayout.HorizontalScope())
+                {
+                    if (spec.race == CutsceneSpec.RaceMoment.BeforeTheRace && GUILayout.Button(new GUIContent("Shots: Fly Over The Track", "Replaces the shots: a flight along a few checkpoints, then onto the car on the start line.")))
+                    { so.ApplyModifiedProperties(); Undo.RecordObject(spec, "Track flyover"); CutsceneKit.TrackFlyover(spec, scene); EditorUtility.SetDirty(spec); so.Update(); }
+                    if (spec.race == CutsceneSpec.RaceMoment.AtTheFinish && GUILayout.Button(new GUIContent("Shots: Around The Car", "Replaces the shots: around the cutscene's spot, which the game moves onto the car when it finishes.")))
+                    { so.ApplyModifiedProperties(); Undo.RecordObject(spec, "Around the car"); CutsceneKit.AroundTheCar(spec, current.transform); EditorUtility.SetDirty(spec); so.Update(); }
+                }
+                EditorGUILayout.HelpBox(spec.race == CutsceneSpec.RaceMoment.BeforeTheRace
+                    ? "The player sits in the car and can't drive while it plays; the countdown starts when it ends. With End On The Car Camera the last shot ends right where the driving camera is."
+                    : "The cutscene object is moved onto the car where it stops (its forward = the car's forward), so frame the shots around the cutscene object here, which stands on the finish line. The results come when it ends.", MessageType.None);
+                EditorGUILayout.PropertyField(so.FindProperty("endOnPlayerCamera"), new GUIContent("End On The Car Camera"));
+            }
+            if (!racing) EditorGUILayout.PropertyField(so.FindProperty("intro"), new GUIContent("Plays Before A Wave"));
+            if (spec.intro && !racing)
+            {
+                EditorGUILayout.PropertyField(so.FindProperty("wave"), new GUIContent("Before Wave", "1 = the mission intro. Any other: plays when the wave before it is cleared."));
+                EditorGUILayout.PropertyField(so.FindProperty("enemiesFromWave1"), new GUIContent("Enemies From The Wave"));
+                if (spec.BeforeWave > 1 && GameClipOrCustom(spec) == false && !spec.PlayerActs)
+                    EditorGUILayout.HelpBox("Later in the mission the player stays where they are when the wave before is cleared, unless the cutscene gives them an animation (then they're moved to the cutscene's spot). Frame shots that don't need the player, or pick a player animation below.", MessageType.None);
+            }
             EditorGUILayout.PropertyField(so.FindProperty("skippable"));
-            EditorGUILayout.PropertyField(so.FindProperty("handOver"), new GUIContent("Camera Hand-over"));
-            if (spec.handOver)
+            if (!racing) EditorGUILayout.PropertyField(so.FindProperty("handOver"), new GUIContent("Camera Hand-over"));
+            if (spec.handOver && !racing)
             {
                 EditorGUILayout.PropertyField(so.FindProperty("turnPlayer"), new GUIContent("Turn The Player Too"));
                 EditorGUILayout.PropertyField(so.FindProperty("endOnPlayerCamera"), new GUIContent("End On The Game Camera"));
@@ -133,7 +170,7 @@ namespace Blackwood.ModSdk.Editor
                         using (new EditorGUILayout.HorizontalScope())
                         {
                             if (GUILayout.Button("Start = Scene View")) FromView(i, true);
-                            bool locked = i == spec.shots.Count - 1 && spec.handOver && spec.endOnPlayerCamera;
+                            bool locked = i == spec.shots.Count - 1 && spec.endOnPlayerCamera && (racing ? spec.race == CutsceneSpec.RaceMoment.BeforeTheRace : spec.handOver);
                             using (new EditorGUI.DisabledScope(locked))
                                 if (GUILayout.Button(new GUIContent("End = Scene View", locked ? "The last shot ends on the game camera (End On The Game Camera). Its end view is set when you build." : ""))) FromView(i, false);
                         }
@@ -158,19 +195,26 @@ namespace Blackwood.ModSdk.Editor
                 EditorGUILayout.HelpBox("A shot moves from its start to its end view. Frame the Scene view and press Start / End. The last shot should end near the player's own camera (behind the Player Start) for a smooth hand-over.", MessageType.None);
             }
 
+            if (racing) goto Text;
             // ---- player
             EditorGUILayout.Space(4);
             EditorGUILayout.LabelField("Player", EditorStyles.boldLabel);
-            var pc = ClipPopup("Animation", spec.playerClip, "player", true);
-            if (pc != spec.playerClip) { Undo.RecordObject(spec, "Player animation"); spec.playerClip = pc; EditorUtility.SetDirty(spec); so.Update(); }
-            if (string.IsNullOrEmpty(spec.playerClip)) EditorGUILayout.PropertyField(so.FindProperty("playerCustomClip"), new GUIContent("Or Your Own Clip"));
-            EditorGUILayout.HelpBox("The player stands at the cutscene's position (move the cutscene object; the Player Start is a good place) and can't be controlled while it plays.", MessageType.None);
+            if (!spec.PlayerActs)
+            {
+                var pc = ClipPopup("Animation", spec.playerClip, "player", true);
+                if (pc != spec.playerClip) { Undo.RecordObject(spec, "Player animation"); spec.playerClip = pc; EditorUtility.SetDirty(spec); so.Update(); }
+                if (string.IsNullOrEmpty(spec.playerClip)) EditorGUILayout.PropertyField(so.FindProperty("playerCustomClip"), new GUIContent("Or Your Own Clip"));
+            }
+            PlayerSteps();
+            if (!spec.PlayerActs) EditorGUILayout.HelpBox(spec.BeforeWave > 1
+                ? "With an animation the player is moved to the cutscene's position (move the cutscene object) and plays it; without one they stay where they are. Either way they can't be controlled while it plays."
+                : "The player stands at the cutscene's position (move the cutscene object; the Player Start is a good place) and can't be controlled while it plays.", MessageType.None);
 
             // ---- enemies
             showEnemies = EditorGUILayout.Foldout(showEnemies, $"Enemies ({spec.enemies.Count})", true, EditorStyles.foldoutHeader);
             if (showEnemies)
             {
-                if (spec.intro && spec.enemiesFromWave1) EditorGUILayout.HelpBox("Wave 1's enemies (types and count come from the Wave Kit). Drag the red start and green end marks in the Scene view; Build to apply.", MessageType.None);
+                if (spec.intro && spec.enemiesFromWave1) EditorGUILayout.HelpBox($"Wave {spec.BeforeWave}'s enemies (types and count come from the Wave Kit). Drag the red start and green end marks in the Scene view; Build to apply.", MessageType.None);
                 var enemies = so.FindProperty("enemies");
                 for (int i = 0; i < spec.enemies.Count; i++)
                 {
@@ -201,10 +245,11 @@ namespace Blackwood.ModSdk.Editor
                     so.Update();
                 }
                 if (!(spec.intro && spec.enemiesFromWave1) && spec.enemies.Count > 0)
-                    EditorGUILayout.HelpBox("Outside an intro, enemies need an encounter to go to when the cutscene ends: add a Cinematic To Encounter Trigger to the cutscene and call its Initiate Encounter from On Completion.", MessageType.Warning);
+                    EditorGUILayout.HelpBox("Outside a before-wave cutscene, enemies need an encounter to go to when the cutscene ends: add a Cinematic To Encounter Trigger to the cutscene and call its Initiate Encounter from On Completion.", MessageType.Warning);
             }
 
             // ---- text
+            Text:
             showText = EditorGUILayout.Foldout(showText, "Title and subtitles", true, EditorStyles.foldoutHeader);
             if (showText)
             {
@@ -235,6 +280,48 @@ namespace Blackwood.ModSdk.Editor
             }
             foreach (var l in lastLog) EditorGUILayout.HelpBox(l, l.StartsWith("ERROR") ? MessageType.Error : MessageType.Info);
             EditorGUILayout.EndScrollView();
+        }
+
+        // the player as an actor: steps one after another, each with a mark (walk to it, or face it)
+        void PlayerSteps()
+        {
+            var steps = so.FindProperty("playerSteps");
+            var plan = spec.PlayerActs ? CutsceneKit.PlanPlayer(spec, current.transform, spec.Duration, null) : null;
+            for (int i = 0; i < spec.playerSteps.Count; i++)
+            {
+                var st = spec.playerSteps[i];
+                var p = steps.GetArrayElementAtIndex(i);
+                using (new EditorGUILayout.VerticalScope(EditorStyles.helpBox))
+                {
+                    var part = plan != null && plan.parts.Count == spec.playerSteps.Count ? plan.parts[i] : null;   // (a step without an animation is left out of the plan)
+                    using (new EditorGUILayout.HorizontalScope())
+                    {
+                        EditorGUILayout.LabelField($"Step {i + 1}" + (part != null ? $"  ({part.start:0.0}-{part.start + part.duration:0.0} s, {(part.walks ? "walks" : "stands")})" : ""), EditorStyles.miniBoldLabel);
+                        using (new EditorGUI.DisabledScope(i == 0))
+                            if (GUILayout.Button("^", GUILayout.Width(22))) { so.ApplyModifiedProperties(); Undo.RecordObject(spec, "Move step"); var x = spec.playerSteps[i]; spec.playerSteps.RemoveAt(i); spec.playerSteps.Insert(i - 1, x); EditorUtility.SetDirty(spec); so.Update(); break; }
+                        if (GUILayout.Button("x", GUILayout.Width(22))) { so.ApplyModifiedProperties(); Undo.RecordObject(spec, "Remove step"); spec.playerSteps.RemoveAt(i); EditorUtility.SetDirty(spec); so.Update(); break; }
+                    }
+                    var c = ClipPopup("Animation", st.clip, "player", true, "(your own clip)");
+                    if (c != st.clip) { so.ApplyModifiedProperties(); Undo.RecordObject(spec, "Step animation"); st.clip = c; EditorUtility.SetDirty(spec); so.Update(); }
+                    if (string.IsNullOrEmpty(st.clip)) EditorGUILayout.PropertyField(p.FindPropertyRelative("customClip"), new GUIContent("Or Your Own Clip"));
+                    if (part == null || !part.walks) EditorGUILayout.PropertyField(p.FindPropertyRelative("duration"), new GUIContent("Seconds"));
+                    EditorGUILayout.PropertyField(p.FindPropertyRelative("hideGun"), new GUIContent("Hide The Gun"));
+                }
+            }
+            if (GUILayout.Button(spec.PlayerActs ? "Add Player Step" : "Make The Player Act (Steps)"))
+            {
+                so.ApplyModifiedProperties();
+                Undo.RecordObject(spec, "Add step");
+                var from = plan != null ? plan.endPos : current.transform.position;
+                var fwd = plan != null ? plan.endRot * Vector3.forward : current.transform.forward;
+                // the first step: the single animation picked so far, if any
+                string clip = spec.PlayerActs ? "player_walk" : (string.IsNullOrEmpty(spec.playerClip) ? "player_idle" : spec.playerClip);
+                spec.playerSteps.Add(new CutsceneSpec.PlayerStep { clip = clip, to = from + fwd * 3 });
+                EditorUtility.SetDirty(spec);
+                so.Update();
+            }
+            if (spec.PlayerActs)
+                EditorGUILayout.HelpBox("The player starts at the cutscene's position, facing its forward. A walk or sprint goes to the step's blue mark; idle and other standing animations play in place, turned to face it. Drag the marks in the Scene view. Gameplay picks up where the last step ends.", MessageType.None);
         }
 
         void FromView(int i, bool start)
@@ -279,6 +366,35 @@ namespace Blackwood.ModSdk.Editor
                     Undo.RecordObject(spec, "Move enemy mark");
                     e.from = Ground(f); e.to = Ground(t);
                     EditorUtility.SetDirty(spec);
+                }
+            }
+            if (spec.PlayerActs)
+            {
+                var plan = CutsceneKit.PlanPlayer(spec, current.transform, spec.Duration, null);
+                Handles.color = new Color(0.35f, 0.6f, 1f);
+                for (int i = 0; i < plan.parts.Count; i++)
+                {
+                    var part = plan.parts[i];
+                    var next = i + 1 < plan.parts.Count ? plan.parts[i + 1].pos : plan.endPos;
+                    if (part.walks) Handles.DrawLine(part.pos, next, 3);
+                    Handles.ArrowHandleCap(0, part.pos + Vector3.up * 0.05f, part.rot, 0.7f, EventType.Repaint);
+                }
+                Handles.DrawWireDisc(plan.endPos, Vector3.up, 0.45f);
+                Handles.Label(plan.endPos + Vector3.up * 2.2f, "Player ends here");
+                for (int i = 0; i < spec.playerSteps.Count; i++)
+                {
+                    var st = spec.playerSteps[i];
+                    Handles.color = new Color(0.35f, 0.6f, 1f);
+                    Handles.DrawWireDisc(st.to, Vector3.up, 0.3f);
+                    Handles.Label(st.to + Vector3.up * 1.6f, "Player " + (i + 1));
+                    EditorGUI.BeginChangeCheck();
+                    var t = Handles.PositionHandle(st.to, Quaternion.identity);
+                    if (EditorGUI.EndChangeCheck())
+                    {
+                        Undo.RecordObject(spec, "Move player mark");
+                        st.to = Ground(t);
+                        EditorUtility.SetDirty(spec);
+                    }
                 }
             }
             for (int i = 0; i < spec.shots.Count; i++)

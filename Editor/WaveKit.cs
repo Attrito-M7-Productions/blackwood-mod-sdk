@@ -73,6 +73,8 @@ namespace Blackwood.ModSdk.Editor
         [Range(0.1f, 1f)] public float minDamageTaken = 0.5f;
         [Tooltip("Endless last wave: run its wave actions again every time it repeats (off = only when it first starts).")]
         public bool actionsOnRepeat = true;
+        [Tooltip("Endless last wave: enemies push harder every repeat. Flanking turns on, flankers move in sooner and closer, more enemies attack and fewer camp. Needs game version with BW_WaveEscalation.rampPressure; older games ignore it.")]
+        public bool rampPressure = false;
 
         [Tooltip("Before every wave after the first, top the player's health up to at least this much (0 = off).")]
         [Range(0, 100)] public float healthTopUp = 45f;
@@ -529,6 +531,8 @@ namespace Blackwood.ModSdk.Editor
                         Set(esc, "maxEnemies", p => p.intValue = max);
                         Set(esc, "toughnessPerRepeat", p => p.floatValue = tough);
                         Set(esc, "minDamageTaken", p => p.floatValue = floor);
+                        bool ramp = s.rampPressure;
+                        Set(esc, "rampPressure", p => p.boolValue = ramp);
                         UnityEventTools.AddVoidPersistentListener(done, (UnityAction)Delegate.CreateDelegate(typeof(UnityAction), esc, "OnRepeat"));
                     }
                     else if (setRound != null) UnityEventTools.AddIntPersistentListener(done, setRound, w + 2);   // an SDK without it: same wave, fixed round

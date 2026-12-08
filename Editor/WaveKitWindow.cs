@@ -282,6 +282,7 @@ namespace Blackwood.ModSdk.Editor
                         float floor = EditorGUILayout.Slider(new GUIContent("Toughest (damage taken %)", "Enemies never get tougher than this: 50 = they take half damage at most."), s.minDamageTaken * 100f, 10f, 100f);
                         s.minDamageTaken = Mathf.Round(floor) / 100f;
                     }
+                    s.rampPressure = EditorGUILayout.Toggle(new GUIContent("Enemies push harder each repeat", "Flanking turns on; every repeat flankers move in sooner and closer, and every 2 repeats one more enemy attacks and one fewer camps. Fine-tune on the wave's BW Wave Escalation component."), s.rampPressure);
                     if (s.waves.Count > 0 && s.extraPerRepeat > 0)
                     {
                         int first = s.waves[s.waves.Count - 1].Total;

@@ -118,8 +118,11 @@ textures and sounds in it.
    **Last wave repeats** makes the run endless: every time the last wave is cleared it starts again and the round
    counts up. With **Extra enemies per repeat** it grows each round (copies of that wave's own enemies, so the mix
    stays the same) up to **Grows up to**; **Tougher per repeat** makes enemies take a little less damage each round,
-   down to **Toughest**. The Wave Kit warns when the grown wave needs more of one gun than the game has. Dying starts
-   the run over from wave 1.
+   down to **Toughest**. **Enemies push harder each repeat** turns on flanking for the endless wave: when the group
+   loses sight of the player, enemies circle round behind them, a little sooner and closer every round, and every
+   2 rounds one more enemy attacks and one fewer camps at a far post. The steps and limits are on the wave's
+   **BW Wave Escalation** component. The Wave Kit warns when the grown wave needs more of one gun than the game has.
+   Dying starts the run over from wave 1.
    **Actions** on a wave's row set what happens to the player when that wave starts: give a weapon (in hand or
    holstered; it replaces the gun in that slot, and a player already carrying it keeps theirs), give a melee item, refill ammo, heal to a set health (instead of the
    kit's top-up) or set armor. For the endless last wave, **Also on every repeat** runs them again each round.
@@ -242,10 +245,13 @@ view centre. Build it and race it in the game.
 ### A cutscene, step by step
 
 The **Cutscene Kit** makes cutscenes the way the game's own levels do: camera shots on a Timeline, enemies from the
-game's pool walking in and taunting, a title card and subtitle lines. An **intro** plays when the mission starts, and
-its enemies then become wave 1: they don't vanish, they start fighting from where the cutscene left them.
+game's pool walking in and taunting, a title card and subtitle lines. A cutscene can play **before a wave**: the
+intro plays when the mission starts, before wave 1, and others when the wave before theirs is cleared (reinforcements
+arriving before wave 4, say). Its enemies then become that wave: they don't vanish, they start fighting from where the
+cutscene left them.
 
-1. Open **Blackwood Mod SDK > Cutscene Kit** and press **New**. Tick **Intro** for a mission intro.
+1. Open **Blackwood Mod SDK > Cutscene Kit** and press **New**. Tick **Plays Before A Wave** and set **Before Wave**
+   (1 is the mission intro; the first cutscene starts as one).
 2. **Shots.** Each shot is a camera that moves from a start view to an end view. Move the Scene view to where the shot
    starts and press **Start = Scene View**, then to where it ends and press **End = Scene View**. **Look From Start** and
    **Look From End** put the Scene view back there. Set each shot's length and field of view.
@@ -255,8 +261,16 @@ its enemies then become wave 1: they don't vanish, they start fighting from wher
    * The camera moves at an even speed and keeps moving through cuts; it only eases in at the very start and settles
      at the very end. **Fade In From Black** opens the cutscene from black.
 3. **Player.** Leave **Player clip** empty to keep the player in the gameplay pose (gun out), or pick one of the game's
-   animations (idle, walk, sprint, walk in fixing a cuff).
-4. **Enemies.** With **Enemies from wave 1** ticked, the cutscene uses wave 1's enemies (same types, guns and pool):
+   animations (idle, walk, sprint, walk in fixing a cuff). In a cutscene before a later wave the player is wherever they
+   were when the last wave was cleared: without an animation they stay there (frame shots that don't need them, and
+   gameplay cuts back from the last shot); with one they're moved to the cutscene object's spot first.
+   * **Make The Player Act** turns the player into an actor with **steps** that play one after another. The first
+     starts at the cutscene object's position, facing its forward. A walk or sprint walks the player in a straight
+     line to the step's blue mark (drag it in the Scene view); an idle or other standing animation plays where they
+     are, turned to face the mark, for the step's **Seconds**. Tick **Hide The Gun** on steps where an unarmed
+     animation would look wrong with a gun in hand; the guns come back at the end. The Scene view draws the path and
+     a ring where the player ends: gameplay picks up there, with the camera behind them.
+4. **Enemies.** With **Enemies From The Wave** ticked, the cutscene uses its wave's enemies (same types, guns and pool):
    regenerate the waves and they follow. Each enemy has a red start mark and a green end mark in the Scene view; drag
    them. It walks from start to end (pick the walk: gun up, gun down, fists up) and then plays an action (aim, taunt,
    back off) facing the player. The kit warns when a walk goes into something solid.
@@ -266,12 +280,26 @@ its enemies then become wave 1: they don't vanish, they start fighting from wher
    the last shot end exactly where the game's camera will be, behind the player's right shoulder, so there's no jump
    into gameplay: start the last shot behind the player and the kit sets where it ends.
 7. **Skippable**: players can hold to skip.
-8. Press **Build**. It makes the Timeline, the cameras and the tracks, and wires an intro into the mission's first
-   stage. **Open Timeline** to fine-tune; but Build remakes the tracks from the plan, so keep changes in the kit.
+8. Press **Build**. It makes the Timeline, the cameras and the tracks, and wires the cutscene into its wave's stage
+   (instead of the stage switching the wave on). **Open Timeline** to fine-tune; but Build remakes the tracks from the plan, so keep changes in the kit.
 9. Test in the game.
 
 The cutscene's plan is saved next to its Timeline (`<name>.cutscene.asset`) and is editor-only: it isn't packed
-into the mod. Regenerating waves in the Wave Kit rebuilds intros by itself, so they keep playing before wave 1.
+into the mod. Regenerating waves in the Wave Kit rebuilds before-wave cutscenes by itself, so they keep playing before their wave.
+The endless last wave can have a cutscene before its first round, but can't take the cutscene's enemies (it spawns a
+fresh wave every round).
+
+**Time trials.** In a scene with a race track the kit offers **New Race Intro** and **New Finish** instead of New.
+* **Race intro** (Race: *Before The Race*) plays once the player is seated in the car, before the countdown; the
+  countdown starts when it ends. It starts as a flight along the track (**Shots: Fly Over The Track**: a few
+  checkpoints from high up, then onto the car on the start line). With **End On The Car Camera** the last shot ends
+  exactly where the driving camera sits, so the race starts without a jump.
+* **Finish** (Race: *At The Finish*) plays when the car crosses the finish line, before the results. The game moves
+  the cutscene object onto the car where it stopped, facing the way the car faces, so frame the shots around the
+  cutscene object (it's placed on the finish line; **Shots: Around The Car** makes three to start from).
+* The player stays in the car and can't drive while either plays; there are no enemies or player animations. One
+  intro and one finish per track: Build wires them into the track (**BW Race Track > Intro / Finish Cutscene**).
+  Restarting the race doesn't play the intro again.
 
 Animations: the SDK ships a short list of the game's humanoid clips (`Packages/com.blkwd.modsdk/Animations`). They
 work on the player, the game's enemies and any humanoid model. You can also set your own clip on the player.
@@ -420,7 +448,8 @@ at that message.
 | `CUTSCENE_ENEMIES_STUCK` | Error | The cutscene spawns enemies but never hands them to an encounter: they'd stand frozen after it. Press **Build**. |
 | `CUTSCENE_ENEMY_TRACK` | Warning | An enemy has no `_GetXEnemy` track and stands where it spawned. |
 | `CUTSCENE_CAMERA_PRIORITY` | Warning | A cutscene camera's priority isn't -1, so it can take over the game camera outside the cutscene. |
-| `CUTSCENE_INTRO` | Warning | An intro isn't played by the mission's first stage. Press **Build**. |
+| `CUTSCENE_INTRO` | Warning | A before-wave cutscene isn't played by its wave's stage (waves regenerated, or fewer now). Press **Build**. |
+| `CUTSCENE_RACE` | Warning | A race intro or finish cutscene isn't the one the race track plays, or there's no track. Press **Build**. |
 
 ### Rules
 

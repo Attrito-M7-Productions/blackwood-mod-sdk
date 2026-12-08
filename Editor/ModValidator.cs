@@ -979,7 +979,8 @@ namespace Blackwood.ModSdk.Editor
 
         static void CheckCutscenes(GameObject[] roots, string path, List<Issue> issues)
         {
-            if (roots.Length == 0) return;
+            // cutscenes live in scenes: prefab assets (no valid scene) have none to check
+            if (roots.Length == 0 || !roots[0].scene.IsValid()) return;
             foreach (var (code, message, _) in CutsceneKit.Check(roots[0].scene))
                 issues.Add(new Issue(CutsceneErrors.Contains(code) ? Severity.Error : Severity.Warning, code, message, path));
         }

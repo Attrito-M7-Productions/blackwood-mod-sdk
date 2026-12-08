@@ -51,12 +51,37 @@ namespace Blackwood.ModSdk.Editor
             [Min(0.3f)] public float duration = 3;
         }
 
+        /// <summary>
+        /// One thing the player does, after the step before it. A moving animation (walk, sprint) walks the player from
+        /// where the step before ended to <see cref="to"/>; a standing one (idle, fix the cuff) plays where they are,
+        /// turned to face <see cref="to"/>, for <see cref="duration"/> seconds. The first step starts at the cutscene's
+        /// position, facing its forward.
+        /// </summary>
+        [Serializable]
+        public class PlayerStep
+        {
+            [Tooltip("One of the game's animations (player, or any).")]
+            public string clip = "player_idle";
+            [Tooltip("Your own humanoid clip (used when no game animation is picked).")]
+            public AnimationClip customClip;
+            [Tooltip("Moving animation: where the player walks to. Standing one: what they turn to face.")]
+            public Vector3 to;
+            [Tooltip("Seconds a standing animation plays (a moving one takes as long as the walk). The last step holds to the end.")]
+            [Min(0.1f)] public float duration = 2;
+            [Tooltip("The player's guns are hidden during this step (an unarmed animation looks wrong with a gun in hand). They come back at the end.")]
+            public bool hideGun;
+        }
+
         public List<Shot> shots = new List<Shot>();
 
         [Tooltip("Empty: the player stands in the gameplay pose, gun out. Or one of the game's player animations.")]
         public string playerClip = "";
         [Tooltip("Your own humanoid clip for the player (used when no game animation is picked).")]
         public AnimationClip playerCustomClip;
+        [Tooltip("The player as an actor: animations one after another, walking between marks, gun out or hidden. When there are steps, the single animation above isn't used. The player starts at the cutscene's spot and stays where the last step ends.")]
+        public List<PlayerStep> playerSteps = new List<PlayerStep>();
+
+        public bool PlayerActs => playerSteps.Count > 0;
 
         public List<Enemy> enemies = new List<Enemy>();
 
@@ -80,10 +105,20 @@ namespace Blackwood.ModSdk.Editor
 
         [Tooltip("The player can skip it (the game's skip prompt).")]
         public bool skippable = true;
-        [Tooltip("Plays when the mission starts; wave 1 starts when it ends.")]
+        [Tooltip("Plays before a wave: when that wave's stage starts, and the wave starts when it ends. Wave 1 = the mission intro.")]
         public bool intro;
-        [Tooltip("The cutscene spawns wave 1's enemies, and they fight as wave 1 when it ends.")]
+        [Tooltip("The wave it plays before (1 = when the mission starts).")]
+        [Min(1)] public int wave = 1;
+        [Tooltip("The cutscene spawns that wave's enemies, and they fight as that wave when it ends.")]
         public bool enemiesFromWave1 = true;
+
+        /// <summary>The wave it plays before, or 0 for none (always 0 in a time trial).</summary>
+        public int BeforeWave => intro && race == RaceMoment.None ? Mathf.Max(1, wave) : 0;
+
+        public enum RaceMoment { None, BeforeTheRace, AtTheFinish }
+
+        [Tooltip("Time trials: plays once the player is in the car, before the countdown; or when the car crosses the finish line, before the results (it's moved onto the car, so its shots are around the car). The player stays in the car; there are no enemies.")]
+        public RaceMoment race;
 
         public float Duration => shots.Sum(s => Mathf.Max(0.1f, s.duration));
     }

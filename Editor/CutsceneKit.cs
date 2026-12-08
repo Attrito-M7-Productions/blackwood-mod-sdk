@@ -29,10 +29,11 @@ namespace Blackwood.ModSdk.Editor
     /// The animations are the game's own (<see cref="AnimFolder"/>, from the game's Export Cutscene Animations), or any
     /// humanoid clip the creator brings (edit the timeline by hand after the build; a rebuild replaces it).
     ///
-    /// An intro (<see cref="CutsceneSpec.intro"/>) plays before wave 1: the mission's first stage plays it instead of
-    /// switching wave 1 on, and when it ends wave 1 starts. With enemies from wave 1 the cutscene spawns wave 1's enemies
-    /// and hands them to the wave when it ends (CinematicToEncounterTrigger, as the game's levels do), so they walk in
-    /// during the cutscene and then fight. The Wave Kit calls <see cref="RebuildIntros"/> after it regenerates the waves.
+    /// A before-wave cutscene (<see cref="CutsceneSpec.intro"/>, <see cref="CutsceneSpec.wave"/>; wave 1 = the intro) plays
+    /// when that wave's stage starts, instead of the stage switching the wave on, and when it ends the wave starts. With
+    /// enemies from the wave the cutscene spawns the wave's enemies and hands them to it when it ends
+    /// (CinematicToEncounterTrigger, as the game's levels do), so they walk in during the cutscene and then fight. The Wave
+    /// Kit calls <see cref="RebuildIntros"/> after it regenerates the waves.
     /// </summary>
     public static class CutsceneKit
     {
@@ -134,6 +135,33 @@ namespace Blackwood.ModSdk.Editor
             return cd;
         }
 
+        /// <summary>
+        /// A new time-trial cutscene: before the race it sits on the car's start line with a flight along the track;
+        /// at the finish it sits on the finish line, facing on, with shots around the car.
+        /// </summary>
+        public static Component CreateRace(Scene scene, CutsceneSpec.RaceMoment moment)
+        {
+            var track = FindRaceTrack(scene);
+            if (track == null || moment == CutsceneSpec.RaceMoment.None) return null;
+            var gates = Checkpoints(track);
+            var start = FindCarStart(scene);
+            bool intro = moment == CutsceneSpec.RaceMoment.BeforeTheRace;
+            Transform at = intro ? start : gates.Count > 0 ? gates[gates.Count - 1] : start;
+            var cd = Create(scene, intro ? "Race Intro" : "Race Finish", at != null ? at.position : Vector3.zero, at != null ? at.rotation : Quaternion.identity, false);
+            if (cd == null) return null;
+            var spec = SpecOf(cd);
+            spec.race = moment;
+            spec.intro = false;
+            spec.handOver = false;
+            spec.enemies.Clear();
+            if (intro) TrackFlyover(spec, scene);
+            else AroundTheCar(spec, cd.transform);
+
+            EditorUtility.SetDirty(spec);
+            Build(cd, spec, new List<string>());
+            return cd;
+        }
+
         [MenuItem(CreateMenu, false, 19)]
         static void MenuCreate(MenuCommand cmd)
         {
@@ -167,19 +195,31 @@ namespace Blackwood.ModSdk.Editor
             if (tl == null) { r.errors.Add("The cutscene has no timeline."); return r; }
             Undo.RegisterFullObjectHierarchyUndo(go, "Build cutscene");
 
-            // ---- intro: wave 1's enemies, before anything that uses spec.enemies
+            // ---- a time trial's intro or finish: the player stays in the car, no enemies, wired into the race track
+            var raceTrack = spec.race != CutsceneSpec.RaceMoment.None ? FindRaceTrack(go.scene) : null;
+            bool racing = raceTrack != null;
+            if (spec.race != CutsceneSpec.RaceMoment.None && !racing)
+                r.errors.Add("The scene has no race track (Blackwood Mod SDK > Race Kit): a race cutscene has nothing to play it. Set Race to None, or add the track first.");
+            if (racing && spec.enemies.Count > 0) r.notes.Add("A race cutscene has no enemies: the enemy list is left out.");
+            if (racing && (spec.PlayerActs || !string.IsNullOrEmpty(spec.playerClip) || spec.playerCustomClip != null)) r.notes.Add("The player stays in the car in a race cutscene: the player animation is left out.");
+
+            // ---- before a wave: that wave's enemies, before anything that uses spec.enemies
+            int waveNo = spec.BeforeWave;
             Component wave1 = null;
             GameObject wave1Go = null;
             Component mission = null;
-            if (spec.intro)
+            if (waveNo > 0)
             {
                 mission = FindMission(go.scene);
-                wave1Go = mission != null ? FirstWave(mission) : null;
+                int count = mission != null ? StageCount(mission) : 0;
+                wave1Go = mission != null ? WaveAt(mission, waveNo - 1) : null;
                 wave1 = wave1Go != null ? wave1Go.GetComponent(T("bw_Encounter_Coordinator")) : null;
-                if (wave1 == null) r.errors.Add("No waves in the scene to play the intro before. Generate them with the Wave Kit first.");
+                if (count == 0) r.errors.Add("No waves in the scene to play the cutscene before. Generate them with the Wave Kit first.");
+                else if (waveNo > count) r.errors.Add($"The mission has {count} waves: there's no wave {waveNo} to play the cutscene before.");
+                else if (wave1 == null) r.errors.Add($"Wave {waveNo}'s stage doesn't switch a wave on. Regenerate the waves with the Wave Kit.");
                 else if (spec.enemiesFromWave1)
                 {
-                    if (Repeats(wave1)) { r.errors.Add("Wave 1 is the endless wave: it can't take the cutscene's enemies (it spawns a fresh wave on every repeat). Add a second wave, or turn off Enemies From Wave 1."); spec.enemies.Clear(); }
+                    if (Repeats(wave1)) { r.errors.Add($"Wave {waveNo} is the endless wave: it can't take the cutscene's enemies (it spawns a fresh wave on every repeat). Turn off Enemies From The Wave, or play it before an earlier wave."); spec.enemies.Clear(); }
                     else SyncEnemiesWithWave(spec, wave1, go.transform);
                 }
             }
@@ -198,12 +238,30 @@ namespace Blackwood.ModSdk.Editor
             r.duration = total;
 
             // ---- the last shot lands on the game's camera, so going back to gameplay doesn't jump
-            bool endOnGame = spec.handOver && spec.endOnPlayerCamera && spec.shots.Count > 0;
-            if (endOnGame)
+            // (the player stands at the cutscene's spot only when the cutscene places them there: in an intro, which sits on
+            // the Player Start, or with a player animation. Later in the mission, without one, they stay wherever they are.)
+            var playerClip = racing || spec.PlayerActs ? null : GameClip(spec.playerClip) ?? spec.playerCustomClip;
+            var acting = !racing && spec.PlayerActs ? PlanPlayer(spec, go.transform, total, r) : null;
+            bool playerAtSpot = waveNo <= 1 || playerClip != null || acting != null;
+            // in a race the last shot lands on the car camera instead (the game's on-foot hand-over isn't used)
+            bool endOnGame = spec.endOnPlayerCamera && spec.shots.Count > 0 && (racing || (spec.handOver && playerAtSpot));
+            if (!racing && spec.handOver && spec.endOnPlayerCamera && !playerAtSpot)
+                r.notes.Add("The player isn't moved to the cutscene (no player animation), so the last shot can't end on the game camera: gameplay cuts back from it.");
+            // where the player is when gameplay comes back: the cutscene's spot, or where their last step ends
+            Vector3 playerEnd = acting != null ? acting.endPos : go.transform.position;
+            if (endOnGame && racing)
             {
                 var last = spec.shots[spec.shots.Count - 1];
-                float yaw = last.toRot.eulerAngles.y;
-                last.toPos = go.transform.position + Quaternion.Euler(0, yaw, 0) * GameCameraOffset;
+                var (carPos, carYaw) = RaceCarPose(spec, go.transform);
+                last.toPos = CarCameraPosition(carPos, carYaw);
+                last.toRot = Quaternion.Euler(CarCameraPitch, carYaw, 0);
+            }
+            else if (endOnGame)
+            {
+                var last = spec.shots[spec.shots.Count - 1];
+                // an acting player ends facing their own way: the game camera sits behind them, so the shot ends there
+                float yaw = acting != null ? acting.endRot.eulerAngles.y : last.toRot.eulerAngles.y;
+                last.toPos = playerEnd + Quaternion.Euler(0, yaw, 0) * GameCameraOffset;
                 last.toRot = Quaternion.Euler(GameCameraPitch, yaw, 0);
             }
 
@@ -255,7 +313,7 @@ namespace Blackwood.ModSdk.Editor
                 // eased only where the cutscene starts and ends: in between the camera keeps moving through cuts and blends
                 bool lastShot = i == spec.shots.Count - 1;
                 var clip = CameraMove(camRoot, s, shot.duration, i == 0, lastShot,
-                    Mathf.Clamp(s.fov, 5, 120), lastShot && endOnGame ? GameCameraFov : Mathf.Clamp(s.fov, 5, 120));
+                    Mathf.Clamp(s.fov, 5, 120), lastShot && endOnGame ? (racing ? CarCameraFov : GameCameraFov) : Mathf.Clamp(s.fov, 5, 120));
                 clip.name = camGo.name + " Move";
                 AssetDatabase.AddObjectToAsset(clip, tl);
                 var mc = move.CreateClip(clip);
@@ -273,7 +331,7 @@ namespace Blackwood.ModSdk.Editor
             // ---- camera hand-over (the game's BW_CameraRotationUpdateEntity, as in its cutscene template): the player's
             // camera, and the player if wanted, turn to the last shot's view, at the start (the player faces that way during
             // the cutscene, unseen behind the first shots) and again at the end, so gameplay picks up where the last shot looks
-            if (spec.handOver && spec.shots.Count > 0)
+            if (spec.handOver && spec.shots.Count > 0 && !racing)
             {
                 var hoType = T("BW_CameraRotationUpdateEntity");
                 if (hoType == null) r.notes.Add("This SDK's game scripts have no BW_CameraRotationUpdateEntity: the player's camera isn't turned at the end. Update the SDK.");
@@ -295,9 +353,9 @@ namespace Blackwood.ModSdk.Editor
                 }
             }
 
-            // ---- player: the game's AttackerTrack, or no track (gameplay pose, gun out)
-            var playerClip = GameClip(spec.playerClip) ?? spec.playerCustomClip;
-            if (playerClip != null)
+            // ---- player: the game's AttackerTrack (one animation, or the player's steps), or no track (gameplay pose, gun out)
+            if (acting != null) PlayerTracks(go, tl, pd, acting, total, r);
+            else if (playerClip != null)
             {
                 var at = tl.CreateTrack<AnimationTrack>(null, "AttackerTrack");
                 at.trackOffset = TrackOffset.ApplyTransformOffsets;
@@ -311,10 +369,11 @@ namespace Blackwood.ModSdk.Editor
             // ---- enemies from the pool
             var props = new List<UnityEngine.Object>();
             int poolType = 0;
-            Vector3 face = go.transform.position;
-            for (int i = 0; i < spec.enemies.Count; i++)
+            Vector3 face = playerEnd;
+            var enemyList = racing ? new List<CutsceneSpec.Enemy>() : spec.enemies;
+            for (int i = 0; i < enemyList.Count; i++)
             {
-                var e = spec.enemies[i];
+                var e = enemyList[i];
                 if (e.enemy == null) { r.errors.Add($"Enemy {i + 1} has no enemy type."); continue; }
                 int index = props.Count;
                 props.Add(e.enemy);
@@ -351,7 +410,11 @@ namespace Blackwood.ModSdk.Editor
             int pt = poolType;
             float skipTo = spec.skippable ? Mathf.Max(0.1f, total - 0.25f) : -1f;
             WaveKit.Set(cd, "_directorScript", p => p.objectReferenceValue = pd);
-            WaveKit.Set(cd, "includesPlayer", p => p.boolValue = true);
+            // a race cutscene runs without the player (the game's race player keeps them seated in the car), and the
+            // finish is moved onto the car where it stopped
+            bool withPlayer = !racing, ontoCar = racing && spec.race == CutsceneSpec.RaceMoment.AtTheFinish;
+            WaveKit.Set(cd, "includesPlayer", p => p.boolValue = withPlayer);
+            WaveKit.Set(cd, "repositionToPlayer", p => p.boolValue = ontoCar);
             WaveKit.Set(cd, "includedCinematicCamera", p => p.boolValue = true);
             WaveKit.Set(cd, "useCutsceneUI", p => p.boolValue = true);
             WaveKit.Set(cd, "playOnAwake", p => p.boolValue = false);
@@ -364,9 +427,11 @@ namespace Blackwood.ModSdk.Editor
                 for (int i = 0; i < n; i++) p.GetArrayElementAtIndex(i).objectReferenceValue = props[i];
             });
 
-            // ---- intro wiring
-            if (spec.intro && wave1 != null && mission != null) WireIntro(cd, spec, mission, wave1Go, wave1, n > 0, r);
-            else if (!spec.intro) UnwireIntro(cd);
+            // ---- wiring into the wave's stage (and out of any other stage it played in before)
+            if (waveNo > 0 && wave1 != null && mission != null) { UnwireIntro(cd, waveNo - 1); WireIntro(cd, spec, mission, waveNo - 1, wave1Go, wave1, n > 0, r); }
+            else if (waveNo == 0) UnwireIntro(cd);
+            // ---- into the race track's intro or finish slot (and out of it when it's no longer a race cutscene)
+            WireRace(cd, racing ? spec.race : CutsceneSpec.RaceMoment.None, r);
 
             pd.playableAsset = tl;
             pd.RebuildGraph();
@@ -381,7 +446,7 @@ namespace Blackwood.ModSdk.Editor
             return r;
         }
 
-        /// <summary>After the Wave Kit regenerated the waves: rebuild every intro, so it plays before the new wave 1.</summary>
+        /// <summary>After the Wave Kit regenerated the waves: rebuild every before-wave cutscene, so it plays before the new wave.</summary>
         public static List<string> RebuildIntros(Scene scene)
         {
             var log = new List<string>();
@@ -572,6 +637,161 @@ namespace Blackwood.ModSdk.Editor
 
         static Vector3 Flat(Vector3 v) { v.y = 0; return v.sqrMagnitude < 1e-4f ? Vector3.forward : v; }
 
+        // ------------------------------------------------------------------ the player as an actor
+
+        public class PlayerPart
+        {
+            public AnimationClip clip;
+            public double start, duration;
+            public Vector3 pos;          // world
+            public Quaternion rot;       // world
+            public bool hideGun, walks;
+        }
+
+        public class PlayerPlan
+        {
+            public List<PlayerPart> parts = new List<PlayerPart>();
+            public Vector3 endPos;
+            public Quaternion endRot;
+        }
+
+        /// <summary>The player's steps laid out one after another from the cutscene's spot: where each starts, which way it
+        /// faces, how long it plays, and where the player ends up (they stay there when gameplay comes back).</summary>
+        public static PlayerPlan PlanPlayer(CutsceneSpec spec, Transform root, float total, Result r)
+        {
+            var plan = new PlayerPlan();
+            Vector3 pos = root.position;
+            Quaternion rot = Quaternion.Euler(0, root.eulerAngles.y, 0);
+            double t = 0;
+            for (int i = 0; i < spec.playerSteps.Count; i++)
+            {
+                var s = spec.playerSteps[i];
+                var clip = GameClip(s.clip) ?? s.customClip;
+                if (clip == null)
+                {
+                    if (!string.IsNullOrEmpty(s.clip)) r?.errors.Add($"Player step {i + 1}: no game animation '{s.clip}' in this SDK.");
+                    else r?.errors.Add($"Player step {i + 1} has no animation.");
+                    continue;
+                }
+                if (t >= total - 0.05) { r?.notes.Add($"Player step {i + 1} starts after the cutscene ends ({t:0.0} s of {total:0.0} s): make the shots longer or the steps shorter."); break; }
+                Vector3 flat = s.to - pos; flat.y = 0;
+                float dist = flat.magnitude;
+                var speed = new Vector2(clip.averageSpeed.x, clip.averageSpeed.z).magnitude;
+                var part = new PlayerPart { clip = clip, start = t, hideGun = s.hideGun, pos = pos };
+                if (speed > 0.3f && dist > 0.2f)
+                {
+                    // a moving animation: straight to the mark at the clip's own speed (the timeline doesn't steer)
+                    part.walks = true;
+                    part.rot = Quaternion.LookRotation(flat);
+                    part.duration = dist / speed;
+                    var up = Vector3.up;
+                    if (Physics.CapsuleCast(pos + up * 0.5f, pos + up * 1.5f, 0.3f, flat.normalized, out var hit, dist, ~0, QueryTriggerInteraction.Ignore))
+                        r?.notes.Add($"Player step {i + 1} walks into '{hit.collider.name}' {hit.distance:0.0} m along: move its mark so the line is clear.");
+                    pos = pos + part.rot * (clip.averageSpeed * (float)part.duration);
+                    pos.y = s.to.y;
+                    rot = part.rot;
+                }
+                else
+                {
+                    if (dist > 0.2f) rot = Quaternion.LookRotation(flat);
+                    part.rot = rot;
+                    part.duration = Mathf.Max(0.1f, s.duration);
+                    // a standing clip's own drift (an idle sways a little) is where it leaves the player
+                    pos = pos + rot * (clip.averageSpeed * (float)part.duration);
+                }
+                if (part.start + part.duration > total + 0.01)
+                {
+                    r?.notes.Add($"Player step {i + 1} is cut off when the cutscene ends ({part.start + part.duration:0.0} s of {total:0.0} s).");
+                    part.duration = total - part.start;
+                }
+                plan.parts.Add(part);
+                t = part.start + part.duration;
+            }
+            plan.endPos = pos;
+            plan.endRot = rot;
+            return plan;
+        }
+
+        public const string GunHideSignal = "Player Gun Hide", GunShowSignal = "Player Gun Show";
+
+        // AttackerTrack clips in the cutscene's space (the player is parented to it while it plays), and the guns hidden or
+        // shown by the game's own signals (CinematicDirector.signal_WeaponHide / signal_WeaponUnHide through a SignalReceiver)
+        static void PlayerTracks(GameObject go, TimelineAsset tl, PlayableDirector pd, PlayerPlan plan, float total, Result r)
+        {
+            if (plan.parts.Count == 0) return;
+            var root = go.transform;
+            var at = tl.CreateTrack<AnimationTrack>(null, "AttackerTrack");
+            at.trackOffset = TrackOffset.ApplyTransformOffsets;
+            for (int i = 0; i < plan.parts.Count; i++)
+            {
+                var part = plan.parts[i];
+                var c = at.CreateClip(part.clip);
+                c.start = part.start;
+                bool last = i == plan.parts.Count - 1;
+                c.duration = last ? Math.Max(0.1, total - part.start) : part.duration;   // the last step holds to the end
+                c.displayName = part.clip.name;
+                var a = (AnimationPlayableAsset)c.asset;
+                a.position = root.InverseTransformPoint(part.pos);
+                a.rotation = Quaternion.Inverse(root.rotation) * part.rot;
+                // a short crossfade into the next step, so the body doesn't pop from one pose to the next: this clip runs
+                // on under the next one's start (the next one still starts where the plan puts it)
+                double blend = last ? 0 : Math.Min(0.25, Math.Min(part.duration, plan.parts[i + 1].duration) / 2);
+                c.duration += blend;
+                if (blend > 0) c.blendOutDuration = blend;
+                SetExtrapolation(c, i == 0 ? TimelineClip.ClipExtrapolation.Hold : TimelineClip.ClipExtrapolation.None,
+                    last ? TimelineClip.ClipExtrapolation.Hold : TimelineClip.ClipExtrapolation.None);
+            }
+            var clips = at.GetClips().OrderBy(c => c.start).ToList();
+            for (int i = 1; i < clips.Count; i++) clips[i].blendInDuration = Math.Max(0, clips[i - 1].end - clips[i].start);
+
+            // ---- guns
+            if (!plan.parts.Any(p => p.hideGun)) return;
+            var folder = Path.GetDirectoryName(AssetDatabase.GetAssetPath(tl)).Replace('\\', '/');
+            var hide = SignalAt(folder, GunHideSignal);
+            var show = SignalAt(folder, GunShowSignal);
+            var receiver = go.GetComponent<SignalReceiver>() ?? Undo.AddComponent<SignalReceiver>(go);
+            var cd = Director(go);
+            foreach (var sig in new[] { hide, show })
+            {
+                int k = receiver.GetRegisteredSignals().ToList().IndexOf(sig);
+                if (k >= 0) receiver.RemoveAtIndex(k);
+            }
+            var onHide = new UnityEvent();
+            UnityEventTools.AddBoolPersistentListener(onHide, (UnityAction<bool>)Delegate.CreateDelegate(typeof(UnityAction<bool>), cd, "signal_WeaponHide"), false);
+            receiver.AddReaction(hide, onHide);
+            var onShow = new UnityEvent();
+            UnityEventTools.AddVoidPersistentListener(onShow, WaveKit.VoidAction(cd, "signal_WeaponUnHide"));
+            receiver.AddReaction(show, onShow);
+            EditorUtility.SetDirty(receiver);
+
+            var track = tl.CreateTrack<SignalTrack>(null, "Player Gun");
+            pd.SetGenericBinding(track, receiver);
+            void Emit(double time, SignalAsset sig)
+            {
+                var m = track.CreateMarker<SignalEmitter>(time);
+                m.asset = sig; m.retroactive = true; m.emitOnce = true;   // fires even when a skip jumps past it
+            }
+            bool hidden = false;
+            foreach (var part in plan.parts)
+            {
+                if (part.hideGun != hidden) Emit(Math.Max(0.02, part.start), part.hideGun ? hide : show);
+                hidden = part.hideGun;
+            }
+            // always back for gameplay: after the skip point (the skip lands 0.25 s before the end)
+            if (hidden) Emit(Math.Max(0.05, total - 0.12), show);
+            r.notes.Add("The player's guns are hidden for some steps and come back at the end.");
+        }
+
+        static SignalAsset SignalAt(string folder, string name)
+        {
+            var path = $"{folder}/{name}.signal";
+            var sig = AssetDatabase.LoadAssetAtPath<SignalAsset>(path);
+            if (sig != null) return sig;
+            sig = ScriptableObject.CreateInstance<SignalAsset>();
+            AssetDatabase.CreateAsset(sig, path);
+            return sig;
+        }
+
         // a big centred title over the shots, faded in and out (screen overlay canvas, the built-in font)
         static void Title(GameObject go, TimelineAsset tl, PlayableDirector pd, CutsceneSpec spec)
         {
@@ -631,12 +851,160 @@ namespace Blackwood.ModSdk.Editor
             var fc = fadeTrack.CreateClip(clip); fc.start = start; fc.duration = dur;
         }
 
+        // ------------------------------------------------------------------ time trials
+
+        // the game's car camera at rest (BW_CarCamera_script on the player car: distance, pitch, field of view, and the
+        // car's CameraTarget it looks from), so a race intro's last shot ends where driving picks up
+        public const float CarCameraDistance = 6.14f, CarCameraPitch = 5.59f, CarCameraFov = 55.6f, CarCameraAnchor = 1.5f;
+
+        public static Vector3 CarCameraPosition(Vector3 car, float yaw) =>
+            car + Vector3.up * CarCameraAnchor + Quaternion.Euler(CarCameraPitch, yaw, 0) * Vector3.back * CarCameraDistance;
+
+        public static Component FindRaceTrack(Scene scene)
+        {
+            var t = T("BW_RaceTrack");
+            if (t == null || !scene.IsValid()) return null;
+            return scene.GetRootGameObjects().SelectMany(g => g.GetComponentsInChildren(t, true)).FirstOrDefault();
+        }
+
+        public static Transform FindCarStart(Scene scene)
+        {
+            var t = T("BW_RaceCarStart");
+            if (t == null || !scene.IsValid()) return null;
+            return scene.GetRootGameObjects().SelectMany(g => g.GetComponentsInChildren(t, true)).FirstOrDefault()?.transform;
+        }
+
+        /// <summary>The checkpoints of a race track in driving order (the last is the finish).</summary>
+        public static List<Transform> Checkpoints(Component track)
+        {
+            var list = track != null ? track.GetType().GetField("checkpoints")?.GetValue(track) as System.Collections.IList : null;
+            var r = new List<Transform>();
+            if (list != null) foreach (var c in list) if (c is Component comp && comp != null) r.Add(comp.transform);
+            return r;
+        }
+
+        // where the car is when the cutscene ends: on the start line (intro; the game puts the wheels on the road under
+        // the marker), or the cutscene's own spot (the finish is moved onto the car at run time)
+        static (Vector3 pos, float yaw) RaceCarPose(CutsceneSpec spec, Transform cutscene)
+        {
+            if (spec.race == CutsceneSpec.RaceMoment.BeforeTheRace)
+            {
+                var start = FindCarStart(cutscene.gameObject.scene);
+                if (start != null)
+                {
+                    var p = start.position;
+                    if (Physics.Raycast(p + Vector3.up * 2, Vector3.down, out var hit, 10, ~0, QueryTriggerInteraction.Ignore)) p = hit.point;
+                    return (p, start.eulerAngles.y);
+                }
+            }
+            return (cutscene.position, cutscene.eulerAngles.y);
+        }
+
+        static void WireRace(Component cd, CutsceneSpec.RaceMoment moment, Result r)
+        {
+            var track = FindRaceTrack(cd.gameObject.scene);
+            if (track == null) return;
+            var so = new SerializedObject(track);
+            var intro = so.FindProperty("introCutscene");
+            var finish = so.FindProperty("finishCutscene");
+            if (intro == null || finish == null)
+            {
+                if (moment != CutsceneSpec.RaceMoment.None) r.errors.Add("This SDK's game scripts have no race cutscenes (BW_RaceTrack.introCutscene). Update the SDK.");
+                return;
+            }
+            var want = moment == CutsceneSpec.RaceMoment.BeforeTheRace ? intro : moment == CutsceneSpec.RaceMoment.AtTheFinish ? finish : null;
+            foreach (var slot in new[] { intro, finish })
+            {
+                if (slot == want) continue;
+                if (slot.objectReferenceValue == cd) slot.objectReferenceValue = null;   // moved, or no longer a race cutscene
+            }
+            if (want != null)
+            {
+                var other = want.objectReferenceValue as Component;
+                if (other != null && other != cd)
+                {
+                    r.errors.Add($"Cutscene '{other.name}' already plays {(want == intro ? "before the race" : "at the finish")}: pick the other moment for this one, or set that one's Race to None and build it first.");
+                    so.ApplyModifiedProperties();
+                    return;
+                }
+                want.objectReferenceValue = cd;
+                r.notes.Add(want == intro ? "Plays once the player is in the car; the countdown starts when it ends." : "Plays when the car crosses the finish line, moved onto the car; the results come when it ends.");
+            }
+            so.ApplyModifiedProperties();
+        }
+
+        /// <summary>
+        /// Shots for a race intro: a flight along the track (a few checkpoints, high up, looking down the road) and a
+        /// last shot onto the car on the start line that ends on the car camera.
+        /// </summary>
+        public static void TrackFlyover(CutsceneSpec spec, Scene scene, int stops = 4)
+        {
+            var track = FindRaceTrack(scene);
+            var start = FindCarStart(scene);
+            var gates = Checkpoints(track);
+            var points = new List<Transform>();
+            if (start != null) points.Add(start);
+            points.AddRange(gates);
+            spec.shots.Clear();
+            if (points.Count >= 2)
+            {
+                int n = Mathf.Clamp(stops, 1, points.Count - 1);
+                for (int k = 0; k < n; k++)
+                {
+                    int i = Mathf.Clamp(Mathf.RoundToInt((k + 0.5f) * (points.Count - 1) / n), 0, points.Count - 2);
+                    var a = points[i].position;
+                    var b = points[i + 1].position;
+                    var dir = Flat(b - a).normalized;
+                    float len = Mathf.Min(Vector3.Distance(a, b), 120f);
+                    spec.shots.Add(new CutsceneSpec.Shot
+                    {
+                        name = "Track " + (k + 1),
+                        fromPos = a - dir * 25 + Vector3.up * 22, fromRot = Quaternion.LookRotation(a + dir * 45 - (a - dir * 25 + Vector3.up * 22)),
+                        toPos = a + dir * (len * 0.35f) + Vector3.up * 16, toRot = Quaternion.LookRotation(a + dir * (len * 0.35f + 70) - (a + dir * (len * 0.35f) + Vector3.up * 16)),
+                        duration = 3.5f, fov = 50,
+                    });
+                }
+            }
+            if (start != null)
+            {
+                // round the front of the car to behind it; the build sets where it ends (the car camera)
+                var p = start.position;
+                var rot = Quaternion.Euler(0, start.eulerAngles.y, 0);
+                var from = p + rot * new Vector3(4.5f, 1.6f, 7.5f);
+                spec.shots.Add(new CutsceneSpec.Shot
+                {
+                    name = "Start Line", fromPos = from, fromRot = Quaternion.LookRotation(p + Vector3.up * 0.8f - from),
+                    toPos = CarCameraPosition(p, start.eulerAngles.y), toRot = Quaternion.Euler(CarCameraPitch, start.eulerAngles.y, 0),
+                    duration = 4f, fov = 45, transition = CutsceneSpec.Transition.Fade,
+                });
+            }
+            spec.endOnPlayerCamera = true;
+        }
+
+        /// <summary>
+        /// Shots for a race finish, around the cutscene's spot (the game moves it onto the car where it stopped, facing
+        /// the way the car faces): front three-quarter, low side, and a slow pull up and away.
+        /// </summary>
+        public static void AroundTheCar(CutsceneSpec spec, Transform cutscene)
+        {
+            var p = cutscene.position;
+            var rot = Quaternion.Euler(0, cutscene.eulerAngles.y, 0);
+            Vector3 W(float x, float y, float z) => p + rot * new Vector3(x, y, z);
+            CutsceneSpec.Shot S(string name, Vector3 a, Vector3 la, Vector3 b, Vector3 lb, float d, float fov) =>
+                new CutsceneSpec.Shot { name = name, fromPos = a, fromRot = Quaternion.LookRotation(la - a), toPos = b, toRot = Quaternion.LookRotation(lb - b), duration = d, fov = fov };
+            spec.shots.Clear();
+            spec.shots.Add(S("Front", W(3.2f, 1.0f, 5.5f), W(0, 0.8f, 0), W(1.2f, 0.9f, 6.0f), W(0, 0.8f, 0), 3f, 40));
+            spec.shots.Add(S("Side", W(-4.5f, 0.5f, 1.5f), W(0, 0.7f, 0.5f), W(-4.5f, 0.5f, -1.5f), W(0, 0.7f, -0.5f), 2.5f, 38));
+            spec.shots.Add(S("Pull Away", W(-2.0f, 2.0f, -5.0f), W(0, 0.8f, 0), W(-4.0f, 9.0f, -12.0f), W(0, 0.5f, 2), 3.5f, 45));
+            spec.endOnPlayerCamera = false;   // the results come next, not driving
+        }
+
         // ------------------------------------------------------------------ intro wiring
 
         public static Component FindMission(Scene scene)
         {
             var t = T("BW_MissionCoordinator");
-            if (t == null) return null;
+            if (t == null || !scene.IsValid()) return null;
             return scene.GetRootGameObjects().SelectMany(g => g.GetComponentsInChildren(t, true)).FirstOrDefault();
         }
 
@@ -648,16 +1016,22 @@ namespace Blackwood.ModSdk.Editor
             return stage.GetType().GetField(field)?.GetValue(stage) as UnityEvent;
         }
 
+        public static int StageCount(Component mission) =>
+            (mission.GetType().GetField("_stages", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic)?.GetValue(mission) as System.Collections.IList)?.Count ?? 0;
+
         /// <summary>Wave 1: the encounter object the first stage switches on (or the intro switches on at its end).</summary>
-        public static GameObject FirstWave(Component mission)
+        public static GameObject FirstWave(Component mission) => WaveAt(mission, 0);
+
+        /// <summary>The encounter object stage <paramref name="stage"/> (0-based) switches on, or its cutscene does at its end.</summary>
+        public static GameObject WaveAt(Component mission, int stage)
         {
             var coordType = T("bw_Encounter_Coordinator");
-            var exit = StageEvent(mission, 0, "OnExitStage");
-            // the Wave Kit switches wave 1 off on the first stage's exit, whatever plays it
+            var exit = StageEvent(mission, stage, "OnExitStage");
+            // the Wave Kit switches the wave off on its stage's exit, whatever plays it
             if (exit != null)
                 for (int i = 0; i < exit.GetPersistentEventCount(); i++)
                     if (exit.GetPersistentTarget(i) is GameObject g && exit.GetPersistentMethodName(i) == "SetActive" && g.GetComponent(coordType) != null) return g;
-            var enter = StageEvent(mission, 0, "OnEnterStage");
+            var enter = StageEvent(mission, stage, "OnEnterStage");
             if (enter != null)
                 for (int i = 0; i < enter.GetPersistentEventCount(); i++)
                     if (enter.GetPersistentTarget(i) is GameObject g && enter.GetPersistentMethodName(i) == "SetActive" && g.GetComponent(coordType) != null) return g;
@@ -711,14 +1085,22 @@ namespace Blackwood.ModSdk.Editor
                 if (match(ev.GetPersistentTarget(i), ev.GetPersistentMethodName(i))) UnityEventTools.RemovePersistentListener(ev, i);
         }
 
-        static void WireIntro(Component cd, CutsceneSpec spec, Component mission, GameObject wave1Go, Component wave1, bool handOff, Result r)
+        static void WireIntro(Component cd, CutsceneSpec spec, Component mission, int stage, GameObject wave1Go, Component wave1, bool handOff, Result r)
         {
             var cdType = cd.GetType();
-            var enter = StageEvent(mission, 0, "OnEnterStage");
-            if (enter == null) { r.errors.Add("The mission has no first stage."); return; }
-            Undo.RecordObject(mission, "Wire intro");
-            // the first stage plays the cutscene instead of switching wave 1 on
-            RemoveCalls(enter, (t, m) => (ReferenceEquals(t, wave1Go) && m == "SetActive") || ((t == null || t.GetType() == cdType) && m == "PlayCinematicSequence"));   // null: a deleted cutscene's call
+            int waveNo = stage + 1;
+            var enter = StageEvent(mission, stage, "OnEnterStage");
+            if (enter == null) { r.errors.Add($"The mission has no stage for wave {waveNo}."); return; }
+            // one cutscene per wave: never take the stage from another one
+            for (int i = 0; i < enter.GetPersistentEventCount(); i++)
+                if (enter.GetPersistentTarget(i) is Component other && other != null && other != cd && other.GetType() == cdType && enter.GetPersistentMethodName(i) == "PlayCinematicSequence")
+                {
+                    r.errors.Add($"Cutscene '{other.name}' already plays before wave {waveNo}: pick another wave for this one, or untick Plays Before A Wave on that one and build it first.");
+                    return;
+                }
+            Undo.RecordObject(mission, "Wire cutscene");
+            // the wave's stage plays the cutscene instead of switching the wave on
+            RemoveCalls(enter, (t, m) => (ReferenceEquals(t, wave1Go) && m == "SetActive") || ((t == null || ReferenceEquals(t, cd)) && m == "PlayCinematicSequence"));   // null: a deleted cutscene's call
             UnityEventTools.AddVoidPersistentListener(enter, WaveKit.VoidAction(cd, "PlayCinematicSequence"));
             EditorUtility.SetDirty(mission);
 
@@ -731,14 +1113,14 @@ namespace Blackwood.ModSdk.Editor
             UnityEventTools.AddBoolPersistentListener(done, setActive, true);
             if (handOff)
             {
-                if (trigType == null) { r.errors.Add("This SDK's game scripts have no CinematicToEncounterTrigger: the cutscene's enemies can't join wave 1. Update the SDK."); return; }
+                if (trigType == null) { r.errors.Add($"This SDK's game scripts have no CinematicToEncounterTrigger: the cutscene's enemies can't join wave {waveNo}. Update the SDK."); return; }
                 if (trig == null) trig = Undo.AddComponent(cd.gameObject, trigType);
                 WaveKit.Set(trig, "_cinematicScript", p => p.objectReferenceValue = cd);
                 WaveKit.Set(trig, "_coordinator", p => p.objectReferenceValue = wave1);
                 UnityEventTools.AddVoidPersistentListener(done, WaveKit.VoidAction(trig, "InitiateEncounter"));
-                // wave 1 takes the cutscene's enemies instead of spawning its own
+                // the wave takes the cutscene's enemies instead of spawning its own
                 WaveKit.Set(wave1, "playOnAWake", p => p.boolValue = false);
-                r.notes.Add($"Wave 1's {spec.enemies.Count} enemies walk in during the cutscene and fight when it ends.");
+                r.notes.Add($"Wave {waveNo}'s {spec.enemies.Count} enemies walk in during the cutscene and fight when it ends.");
             }
             else
             {
@@ -746,28 +1128,37 @@ namespace Blackwood.ModSdk.Editor
                 WaveKit.Set(wave1, "playOnAWake", p => p.boolValue = true);
             }
             EditorUtility.SetDirty(wave1);
-            r.notes.Add("Plays when the mission starts, before wave 1.");
+            r.notes.Add(waveNo == 1 ? "Plays when the mission starts, before wave 1." : $"Plays when wave {waveNo - 1} is cleared, before wave {waveNo}.");
         }
 
-        static void UnwireIntro(Component cd)
+        /// <summary>Takes the cutscene out of every wave stage that plays it (but <paramref name="keepStage"/>), putting
+        /// back the stage's own switch-on of its wave.</summary>
+        static void UnwireIntro(Component cd, int keepStage = -1)
         {
             var mission = FindMission(cd.gameObject.scene);
             if (mission == null) return;
-            var enter = StageEvent(mission, 0, "OnEnterStage");
-            if (enter == null) return;
-            bool wired = false;
-            for (int i = 0; i < enter.GetPersistentEventCount(); i++) if (ReferenceEquals(enter.GetPersistentTarget(i), cd)) wired = true;
-            if (!wired) return;
-            Undo.RecordObject(mission, "Unwire intro");
-            RemoveCalls(enter, (t, m) => ReferenceEquals(t, cd));
-            var wave1Go = FirstWave(mission);
-            if (wave1Go != null)
+            bool any = false;
+            for (int s = 0, count = StageCount(mission); s < count; s++)
             {
-                UnityAction<bool> setActive = wave1Go.SetActive;
-                UnityEventTools.AddBoolPersistentListener(enter, setActive, true);
-                var coord = wave1Go.GetComponent(T("bw_Encounter_Coordinator"));
-                if (coord != null) WaveKit.Set(coord, "playOnAWake", p => p.boolValue = true);
+                if (s == keepStage) continue;
+                var enter = StageEvent(mission, s, "OnEnterStage");
+                if (enter == null) continue;
+                bool wired = false;
+                for (int i = 0; i < enter.GetPersistentEventCount(); i++) if (ReferenceEquals(enter.GetPersistentTarget(i), cd)) wired = true;
+                if (!wired) continue;
+                if (!any) Undo.RecordObject(mission, "Unwire cutscene");
+                any = true;
+                var waveGo = WaveAt(mission, s);   // before the call goes: it may be the only pointer to the wave
+                RemoveCalls(enter, (t, m) => ReferenceEquals(t, cd));
+                if (waveGo != null)
+                {
+                    UnityAction<bool> setActive = waveGo.SetActive;
+                    UnityEventTools.AddBoolPersistentListener(enter, setActive, true);
+                    var coord = waveGo.GetComponent(T("bw_Encounter_Coordinator"));
+                    if (coord != null) WaveKit.Set(coord, "playOnAWake", p => p.boolValue = true);
+                }
             }
+            if (!any) return;
             var done = WaveKit.GetEvent(cd, "onCompletion");
             if (done != null) RemoveCalls(done, (t, m) => t is GameObject || (t != null && t.GetType().Name == "CinematicToEncounterTrigger"));
             EditorUtility.SetDirty(mission);
@@ -778,7 +1169,6 @@ namespace Blackwood.ModSdk.Editor
         public static IEnumerable<(string code, string message, UnityEngine.Object ctx)> Check(Scene scene)
         {
             var mission = FindMission(scene);
-            var enter = mission != null ? StageEvent(mission, 0, "OnEnterStage") : null;
             foreach (var cd in InScene(scene))
             {
                 var pd = cd.GetComponent<PlayableDirector>();
@@ -798,15 +1188,28 @@ namespace Blackwood.ModSdk.Editor
                     if (cam.Priority.Value >= 0)
                         yield return ("CUTSCENE_CAMERA_PRIORITY", $"Camera '{cam.name}' in cutscene '{cd.name}' has priority {cam.Priority.Value}: it can take over the game camera outside the cutscene. Set it to -1.", cam);
                 var spec = SpecOf(cd);
-                if (spec != null && spec.intro)
+                if (spec != null && spec.race != CutsceneSpec.RaceMoment.None)
                 {
+                    var track = FindRaceTrack(scene);
+                    var slot = track != null ? new SerializedObject(track).FindProperty(spec.race == CutsceneSpec.RaceMoment.BeforeTheRace ? "introCutscene" : "finishCutscene") : null;
+                    string when = spec.race == CutsceneSpec.RaceMoment.BeforeTheRace ? "before the race" : "at the finish";
+                    if (track == null) yield return ("CUTSCENE_RACE", $"Cutscene '{cd.name}' plays {when}, but the scene has no race track.", cd);
+                    else if (slot != null && slot.objectReferenceValue != cd)
+                        yield return ("CUTSCENE_RACE", $"Cutscene '{cd.name}' plays {when}, but the race track doesn't point at it. Press Build in the Cutscene Kit.", cd);
+                }
+                else if (spec != null && spec.BeforeWave > 0)
+                {
+                    int w = spec.BeforeWave;
+                    var enter = mission != null ? StageEvent(mission, w - 1, "OnEnterStage") : null;
                     bool wired = false;
                     if (enter != null)
                         for (int i = 0; i < enter.GetPersistentEventCount(); i++)
                             if (ReferenceEquals(enter.GetPersistentTarget(i), cd) && enter.GetPersistentMethodName(i) == "PlayCinematicSequence") wired = true;
-                    if (!wired) yield return ("CUTSCENE_INTRO", $"Intro '{cd.name}' isn't played by the mission's first stage (the waves were regenerated?). Press Build in the Cutscene Kit.", cd);
+                    if (!wired) yield return ("CUTSCENE_INTRO", w == 1
+                        ? $"Intro '{cd.name}' isn't played by the mission's first stage (the waves were regenerated?). Press Build in the Cutscene Kit."
+                        : $"Cutscene '{cd.name}' isn't played before wave {w} (the waves were regenerated, or there are fewer now?). Press Build in the Cutscene Kit.", cd);
                     if (bind > 0 && cd.GetComponent(T("CinematicToEncounterTrigger") ?? typeof(Transform)) == null)
-                        yield return ("CUTSCENE_ENEMIES_STUCK", $"Intro '{cd.name}' spawns enemies but doesn't hand them to wave 1: they'd stand frozen after it. Press Build in the Cutscene Kit.", cd);
+                        yield return ("CUTSCENE_ENEMIES_STUCK", $"Cutscene '{cd.name}' spawns enemies but doesn't hand them to wave {w}: they'd stand frozen after it. Press Build in the Cutscene Kit.", cd);
                 }
                 else if (bind > 0)
                 {
