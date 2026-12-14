@@ -435,6 +435,8 @@ namespace Blackwood.ModSdk.Editor
 
             pd.playableAsset = tl;
             pd.RebuildGraph();
+            // Build remade the tracks: an open Timeline window still holds the old ones and throws every frame until told
+            UnityEditor.Timeline.TimelineEditor.Refresh(UnityEditor.Timeline.RefreshReason.ContentsAddedOrRemoved);
             EditorUtility.SetDirty(tl);
             EditorUtility.SetDirty(spec);
             EditorUtility.SetDirty(pd);
