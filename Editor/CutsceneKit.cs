@@ -1168,11 +1168,111 @@ namespace Blackwood.ModSdk.Editor
             EditorUtility.SetDirty(mission);
         }
 
+        /// <summary>Stages whose cutscene was deleted from the Hierarchy: they still call it (a missing object), and
+        /// the wave it used to start never switches on.</summary>
+        public static List<int> StagesWithDeletedCutscene(Scene scene)
+        {
+            var list = new List<int>();
+            var mission = FindMission(scene);
+            if (mission == null) return list;
+            for (int s = 0, count = StageCount(mission); s < count; s++)
+            {
+                var enter = StageEvent(mission, s, "OnEnterStage");
+                if (enter == null) continue;
+                for (int i = 0; i < enter.GetPersistentEventCount(); i++)
+                    if (enter.GetPersistentMethodName(i) == "PlayCinematicSequence" && enter.GetPersistentTarget(i) == null) { list.Add(s); break; }
+            }
+            return list;
+        }
+
+        /// <summary>Puts back the wave switch-on for every stage whose cutscene was deleted. Returns how many it fixed.</summary>
+        public static int RepairDeletedCutscenes(Scene scene)
+        {
+            var stages = StagesWithDeletedCutscene(scene);
+            if (stages.Count == 0) return 0;
+            var mission = FindMission(scene);
+            Undo.RecordObject(mission, "Repair deleted cutscene");
+            foreach (var s in stages)
+            {
+                var enter = StageEvent(mission, s, "OnEnterStage");
+                var waveGo = WaveAt(mission, s);
+                RemoveCalls(enter, (t, m) => t == null && m == "PlayCinematicSequence");
+                if (waveGo == null) continue;
+                bool on = false;
+                for (int i = 0; i < enter.GetPersistentEventCount(); i++)
+                    if (ReferenceEquals(enter.GetPersistentTarget(i), waveGo) && enter.GetPersistentMethodName(i) == "SetActive") on = true;
+                if (!on) { UnityAction<bool> setActive = waveGo.SetActive; UnityEventTools.AddBoolPersistentListener(enter, setActive, true); }
+                var coord = waveGo.GetComponent(T("bw_Encounter_Coordinator"));
+                if (coord != null) { WaveKit.Set(coord, "playOnAWake", p => p.boolValue = true); EditorUtility.SetDirty(coord); }
+            }
+            EditorUtility.SetDirty(mission);
+            EditorSceneManager.MarkSceneDirty(scene);
+            return stages.Count;
+        }
+
+        /// <summary>
+        /// Deletes a cutscene properly: the wave it played before gets its own start back, the Timeline window lets go of
+        /// it (it throws errors every frame on a deleted one), and its timeline and plan go to the Recycle Bin.
+        /// </summary>
+        public static void Delete(Component cd)
+        {
+            if (cd == null) return;
+            var scene = cd.gameObject.scene;
+            var pd = cd.GetComponent<PlayableDirector>();
+            var tl = pd != null ? pd.playableAsset as TimelineAsset : null;
+            var tlPath = tl != null ? AssetDatabase.GetAssetPath(tl) : null;
+            var specPath = tl != null ? SpecPathFor(tl) : null;
+
+            if (Selection.activeGameObject != null && Selection.activeGameObject.transform.IsChildOf(cd.transform)) Selection.activeGameObject = null;
+            var tw = UnityEditor.Timeline.TimelineEditor.GetWindow();
+            if (tw != null && (UnityEditor.Timeline.TimelineEditor.inspectedAsset == tl || UnityEditor.Timeline.TimelineEditor.inspectedDirector == pd)) tw.ClearTimeline();
+
+            UnwireIntro(cd);
+            var track = FindRaceTrack(scene);
+            if (track != null)
+            {
+                var tso = new SerializedObject(track);
+                foreach (var slot in new[] { "introCutscene", "finishCutscene" })
+                {
+                    var p = tso.FindProperty(slot);
+                    if (p != null && p.objectReferenceValue == cd) p.objectReferenceValue = null;
+                }
+                tso.ApplyModifiedProperties();
+            }
+            Undo.DestroyObjectImmediate(cd.gameObject);
+            RepairDeletedCutscenes(scene);
+            EditorSceneManager.MarkSceneDirty(scene);
+            // only if no other cutscene uses them (a duplicated object shares its timeline)
+            bool shared = tl != null && InScene(scene).Any(o => o.GetComponent<PlayableDirector>()?.playableAsset == tl);
+            if (!shared)
+            {
+                if (!string.IsNullOrEmpty(specPath) && AssetDatabase.LoadMainAssetAtPath(specPath) != null) AssetDatabase.MoveAssetToTrash(specPath);
+                if (!string.IsNullOrEmpty(tlPath)) AssetDatabase.MoveAssetToTrash(tlPath);
+            }
+        }
+
+        /// <summary>How long the shots must run for everything in the plan to finish: the player's steps and the
+        /// enemies' start times. 0 when the shots are long enough already.</summary>
+        public static float MissingLength(CutsceneSpec spec, Transform root)
+        {
+            float need = 0;
+            if (spec.PlayerActs)
+            {
+                var plan = PlanPlayer(spec, root, 9999f, null);
+                if (plan.parts.Count > 0) { var last = plan.parts[plan.parts.Count - 1]; need = Mathf.Max(need, (float)(last.start + last.duration)); }
+            }
+            foreach (var e in spec.enemies) need = Mathf.Max(need, e.start + 1.5f);   // a moment to be seen after it appears
+            if (!string.IsNullOrEmpty(spec.title)) need = Mathf.Max(need, spec.titleStart + spec.titleDuration);
+            return Mathf.Max(0, need - spec.Duration);
+        }
+
         // ------------------------------------------------------------------ checks (validator)
 
         public static IEnumerable<(string code, string message, UnityEngine.Object ctx)> Check(Scene scene)
         {
             var mission = FindMission(scene);
+            foreach (var s in StagesWithDeletedCutscene(scene))
+                yield return ("CUTSCENE_DELETED", $"The mission's stage {s + 1} plays a cutscene that was deleted, so wave {s + 1} never starts. Open the Cutscene Kit: it puts the wave's own start back.", mission);
             foreach (var cd in InScene(scene))
             {
                 var pd = cd.GetComponent<PlayableDirector>();

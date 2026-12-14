@@ -975,7 +975,7 @@ namespace Blackwood.ModSdk.Editor
                     $"NavMesh on top that enemies can't climb, so they get stuck against them. Fix: {fix}", path));
         }
 
-        static readonly HashSet<string> CutsceneErrors = new HashSet<string> { "CUTSCENE_NO_TIMELINE", "CUTSCENE_CAMERA", "CUTSCENE_ENEMIES_STUCK" };
+        static readonly HashSet<string> CutsceneErrors = new HashSet<string> { "CUTSCENE_NO_TIMELINE", "CUTSCENE_CAMERA", "CUTSCENE_ENEMIES_STUCK", "CUTSCENE_DELETED" };
 
         static void CheckCutscenes(GameObject[] roots, string path, List<Issue> issues)
         {

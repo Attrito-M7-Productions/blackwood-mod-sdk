@@ -9,6 +9,7 @@
         "Unity.AI.Navigation",
         "Blackwood.ModSdk.Steamworks",
         "Unity.Timeline",
+        "Unity.Timeline.Editor",
         "Unity.Cinemachine",
         "UnityEngine.UI"
     ],

@@ -24,8 +24,24 @@ namespace Blackwood.ModSdk.Editor
         [MenuItem(CutsceneKit.WindowMenu, priority = 12)]
         public static void Open() => GetWindow<CutsceneKitWindow>("Cutscene Kit").Show();
 
-        void OnEnable() { SceneView.duringSceneGui += OnSceneGUI; Selection.selectionChanged += PickFromSelection; PickFromSelection(); }
-        void OnDisable() { SceneView.duringSceneGui -= OnSceneGUI; Selection.selectionChanged -= PickFromSelection; }
+        void OnEnable()
+        {
+            SceneView.duringSceneGui += OnSceneGUI; Selection.selectionChanged += PickFromSelection;
+            EditorApplication.hierarchyChanged += RepairDeleted;
+            PickFromSelection(); RepairDeleted();
+        }
+        void OnDisable() { SceneView.duringSceneGui -= OnSceneGUI; Selection.selectionChanged -= PickFromSelection; EditorApplication.hierarchyChanged -= RepairDeleted; }
+
+        // a cutscene deleted straight from the Hierarchy leaves its wave with nothing to start it: put the wave's start back
+        void RepairDeleted()
+        {
+            if (EditorApplication.isPlayingOrWillChangePlaymode) return;
+            var scene = SceneManager.GetActiveScene();
+            if (!scene.IsValid() || CutsceneKit.FindMission(scene) == null) return;
+            int n = CutsceneKit.RepairDeletedCutscenes(scene);
+            if (n > 0) Debug.Log($"[Mod SDK] A deleted cutscene left {n} wave(s) with nothing to start them: the wave's own start is back. Save the scene.");
+            if (current == null) { spec = null; so = null; }
+        }
 
         void PickFromSelection()
         {
@@ -83,7 +99,16 @@ namespace Blackwood.ModSdk.Editor
                     var cd = CutsceneKit.CreateRace(scene, CutsceneSpec.RaceMoment.AtTheFinish);
                     if (cd != null) { Select(cd); Selection.activeGameObject = cd.gameObject; }
                 }
-                else if (!raceScene && GUILayout.Button("New", GUILayout.Width(50)))
+                if (current != null && GUILayout.Button(new GUIContent("Delete", "Deletes this cutscene: the wave it played before starts on its own again, and its timeline and plan go to the Recycle Bin."), GUILayout.Width(55)))
+                {
+                    if (EditorUtility.DisplayDialog("Delete cutscene", $"Delete '{current.name}'?\n\nThe wave it plays before starts on its own again. Its timeline and plan files go to the Recycle Bin.", "Delete", "Cancel"))
+                    {
+                        CutsceneKit.Delete(current);
+                        current = null; spec = null; so = null; lastLog.Clear();
+                        GUIUtility.ExitGUI();
+                    }
+                }
+                if (!raceScene && GUILayout.Button("New", GUILayout.Width(50)))
                 {
                     var start = WaveKit.PlayerStart();
                     bool intro = all.All(c => c.name != CutsceneKit.IntroName);
@@ -137,6 +162,23 @@ namespace Blackwood.ModSdk.Editor
             }
             EditorGUILayout.PropertyField(so.FindProperty("fadeIn"), new GUIContent("Fade In From Black"));
             EditorGUILayout.LabelField("Length", spec.Duration.ToString("0.0") + " s (the shots, one after another)");
+            if (!racing)
+            {
+                float missing = CutsceneKit.MissingLength(spec, current.transform);
+                if (missing > 0.05f)
+                    using (new EditorGUILayout.HorizontalScope())
+                    {
+                        EditorGUILayout.HelpBox($"The cutscene is only as long as its shots. The player steps, enemies or title need {missing:0.0} s more: they get cut off.", MessageType.Warning);
+                        if (spec.shots.Count > 0 && GUILayout.Button(new GUIContent("Make The Last\nShot Longer", $"Adds {missing:0.0} s to the last shot."), GUILayout.Width(100), GUILayout.Height(38)))
+                        {
+                            so.ApplyModifiedProperties();
+                            Undo.RecordObject(spec, "Longer shot");
+                            spec.shots[spec.shots.Count - 1].duration += Mathf.Ceil(missing * 10f) / 10f;
+                            EditorUtility.SetDirty(spec);
+                            so.Update();
+                        }
+                    }
+            }
 
             // ---- shots
             showShots = EditorGUILayout.Foldout(showShots, $"Shots ({spec.shots.Count})", true, EditorStyles.foldoutHeader);
@@ -273,6 +315,7 @@ namespace Blackwood.ModSdk.Editor
                 {
                     var r = CutsceneKit.Build(current, spec);
                     lastLog = r.notes.Concat(r.errors.Select(x => "ERROR " + x)).Prepend($"Built: {r.shots} shots, {r.enemies} enemies, {r.duration:0.0} s.").ToList();
+                    if (r.errors.Count == 0) lastLog.Add("This updates the scene only. To see it in the game, press Build Mod And Install Into Game below (it saves the scene first), then start the mod again.");
                     foreach (var l in lastLog) Debug.Log("[Mod SDK] " + current.name + ": " + l);
                 }
                 if (GUILayout.Button("Open Timeline", GUILayout.Height(28)))
@@ -281,8 +324,35 @@ namespace Blackwood.ModSdk.Editor
                     EditorApplication.ExecuteMenuItem("Window/Sequencing/Timeline");
                 }
             }
-            foreach (var l in lastLog) EditorGUILayout.HelpBox(l, l.StartsWith("ERROR") ? MessageType.Error : MessageType.Info);
+            if (GUILayout.Button(new GUIContent("Build Mod And Install Into Game", "Saves the scene, builds the whole mod and copies it into the game's Mods folder, like the Mod Manager's button."), GUILayout.Height(24)))
+                InstallMod(scene);
+            foreach (var l in lastLog) EditorGUILayout.HelpBox(l, l.StartsWith("ERROR") ? MessageType.Error : Warns(l) ? MessageType.Warning : MessageType.Info);
             EditorGUILayout.EndScrollView();
+        }
+
+        static bool Warns(string note) =>
+            note.Contains("cut off") || note.Contains("still walking") || note.Contains("after the cutscene ends") || note.Contains("walks into") || note.StartsWith("Install") || note.StartsWith("Build failed");
+
+        void InstallMod(Scene scene)
+        {
+            ModDefinition def = null;
+            foreach (var g in AssetDatabase.FindAssets("t:ModDefinition"))
+            {
+                var d = AssetDatabase.LoadAssetAtPath<ModDefinition>(AssetDatabase.GUIDToAssetPath(g));
+                if (d != null && scene.path.StartsWith(d.RootFolder + "/")) { def = d; break; }
+            }
+            if (def == null) { lastLog.Add("Build failed: this scene isn't inside a mod's folder (no Mod Definition next to it)."); return; }
+            if (string.IsNullOrEmpty(ModBuilder.GameModsFolder)) { lastLog.Add("Install failed: set the game's Mods folder in the Mod Manager first."); return; }
+            if (scene.isDirty && !EditorSceneManager.SaveScene(scene)) { lastLog.Add("Build failed: couldn't save the scene."); return; }
+            AssetDatabase.SaveAssets();
+            var r = ModBuilder.Build(def);
+            if (!r.success)
+            {
+                lastLog.Add("Build failed: " + r.error + (r.issues != null && r.issues.Count > 0 ? " See the Mod Manager for the list." : ""));
+                return;
+            }
+            var err = ModBuilder.Install(r);
+            lastLog.Add(err == null ? $"Built {r.manifest.id} {r.manifest.version} and installed it into the game. Start the mod again (or restart the game if it was running) to see the change." : "Install failed: " + err);
         }
 
         // the player as an actor: steps one after another, each with a mark (walk to it, or face it)

@@ -252,6 +252,8 @@ cutscene left them.
 
 1. Open **Blackwood Mod SDK > Cutscene Kit** and press **New**. Tick **Plays Before A Wave** and set **Before Wave**
    (1 is the mission intro; the first cutscene starts as one).
+   To start over, press **Delete** in the kit rather than deleting the object in the Hierarchy: Delete gives the wave
+   its own start back and clears away the cutscene's files.
 2. **Shots.** Each shot is a camera that moves from a start view to an end view. Move the Scene view to where the shot
    starts and press **Start = Scene View**, then to where it ends and press **End = Scene View**. **Look From Start** and
    **Look From End** put the Scene view back there. Set each shot's length and field of view.
@@ -286,6 +288,9 @@ cutscene left them.
 7. **Skippable**: players can hold to skip.
 8. Press **Build**. It makes the Timeline, the cameras and the tracks, and wires the cutscene into its wave's stage
    (instead of the stage switching the wave on). **Open Timeline** to fine-tune; but Build remakes the tracks from the plan, so keep changes in the kit.
+   The cutscene is as long as its shots: if the player's steps or the enemies need longer, **Length** warns and
+   **Make The Last Shot Longer** fixes it. Build only changes the scene; to see it in the game press **Build Mod And
+   Install Into Game** (it saves the scene, builds and installs the mod), then start the mod again.
 9. Test in the game.
 
 The cutscene's plan is saved next to its Timeline (`<name>.cutscene.asset`) and is editor-only: it isn't packed
@@ -453,6 +458,7 @@ at that message.
 | `CUTSCENE_ENEMY_TRACK` | Warning | An enemy has no `_GetXEnemy` track and stands where it spawned. |
 | `CUTSCENE_CAMERA_PRIORITY` | Warning | A cutscene camera's priority isn't -1, so it can take over the game camera outside the cutscene. |
 | `CUTSCENE_INTRO` | Warning | A before-wave cutscene isn't played by its wave's stage (waves regenerated, or fewer now). Press **Build**. |
+| `CUTSCENE_DELETED` | Error | A cutscene was deleted from the Hierarchy and its wave has nothing to start it. Open the Cutscene Kit: it puts the wave's start back. Use the kit's **Delete** next time. |
 | `CUTSCENE_RACE` | Warning | A race intro or finish cutscene isn't the one the race track plays, or there's no track. Press **Build**. |
 
 ### Rules
