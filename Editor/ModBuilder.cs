@@ -224,10 +224,31 @@ namespace Blackwood.ModSdk.Editor
             var dest = GameModsFolder;
             if (!built.success) return "Build the mod first.";
             if (string.IsNullOrEmpty(dest) || !Directory.Exists(dest)) return "Set the game's Mods folder first.";
-            var target = Path.Combine(dest, built.manifest.id);
-            Directory.CreateDirectory(target);
-            foreach (var f in Directory.GetFiles(target)) File.Delete(f);
-            foreach (var f in Directory.GetFiles(built.outputFolder)) File.Copy(f, Path.Combine(target, Path.GetFileName(f)), true);
+            var target = Path.Combine(dest, built.manifest.id).Replace('\\', '/');
+            try
+            {
+                Directory.CreateDirectory(target);
+                foreach (var f in Directory.GetFiles(target)) File.Delete(f);
+                foreach (var f in Directory.GetFiles(built.outputFolder)) File.Copy(f, Path.Combine(target, Path.GetFileName(f)), true);
+            }
+            catch (Exception e)
+            {
+                // most often the game is running and holds the old files: say so instead of failing silently
+                var why = e is IOException || e is UnauthorizedAccessException ? " Close the game if it's running, then install again." : "";
+                Debug.LogError($"[Mod SDK] Couldn't install {built.manifest.id} into {target}: {e.Message.TrimEnd('.')}.{why}");
+                return $"Couldn't copy the files into {target}: {e.Message.TrimEnd('.')}.{why}";
+            }
+            // check every file arrived whole
+            foreach (var f in Directory.GetFiles(built.outputFolder))
+            {
+                var copy = Path.Combine(target, Path.GetFileName(f));
+                if (!File.Exists(copy) || new FileInfo(copy).Length != new FileInfo(f).Length)
+                {
+                    Debug.LogError($"[Mod SDK] {built.manifest.id}: {Path.GetFileName(f)} didn't arrive in {target}.");
+                    return $"{Path.GetFileName(f)} didn't arrive in {target}. Install again.";
+                }
+            }
+            Debug.Log($"[Mod SDK] Installed {built.manifest.name} ({built.manifest.id} {built.manifest.version}) into {target}");
             return null;
         }
 

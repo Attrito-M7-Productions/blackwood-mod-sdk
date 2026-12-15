@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -187,16 +188,39 @@ namespace Blackwood.ModSdk.Editor
 
         void DoBuild(bool install)
         {
-            var r = ModBuilder.Build(selected);
+            var name = string.IsNullOrEmpty(selected.displayName) ? selected.modId : selected.displayName;
+            BuildResult r;
+            try { r = ModBuilder.Build(selected); }
+            catch (Exception e)
+            {
+                Debug.LogException(e);
+                status = $"Build of {name} stopped with an error: {e.Message}. See the Console.";
+                EditorUtility.DisplayDialog("Build failed", status, "OK");
+                GUIUtility.ExitGUI();
+                return;
+            }
             lastBuild = r;
             issues = r.issues;
-            if (!r.success) { status = "Build failed: " + r.error; return; }
-            status = $"Built {r.manifest.id} {r.manifest.version}: {r.manifest.bundles.Count} bundle(s) -> {r.outputFolder}";
+            if (!r.success)
+            {
+                status = $"Build of {name} failed: {r.error}";
+                Debug.LogError("[Mod SDK] " + status);
+                EditorUtility.DisplayDialog("Build failed", status, "OK");
+                GUIUtility.ExitGUI();
+                return;
+            }
+            status = $"Built {name} ({r.manifest.id} {r.manifest.version}): {r.manifest.bundles.Count} bundle(s) -> {r.outputFolder}";
+            Debug.Log("[Mod SDK] " + status);
             if (install)
             {
                 var err = ModBuilder.Install(r);
-                status += err == null ? "\nInstalled into the game's Mods folder." : "\nInstall failed: " + err;
+                status += err == null ? $"\nInstalled into {Path.Combine(ModBuilder.GameModsFolder, r.manifest.id).Replace('\\', '/')}. In the game it's listed as \"{r.manifest.name}\"." : "\nInstall failed: " + err;
+                // a long build: say it plainly, so nobody has to find the line in the window
+                EditorUtility.DisplayDialog(err == null ? "Installed" : "Install failed",
+                    err == null ? $"{name} is installed. Restart the game if it's running, then look for \"{r.manifest.name}\" in its mod list." : err, "OK");
             }
+            // the build ran inside this window's drawing: start the drawing fresh (else Unity reports a layout error)
+            GUIUtility.ExitGUI();
         }
 
         static string Summary(List<Issue> list)

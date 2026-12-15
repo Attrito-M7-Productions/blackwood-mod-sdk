@@ -168,7 +168,7 @@ namespace Blackwood.ModSdk.Editor
                 if (missing > 0.05f)
                     using (new EditorGUILayout.HorizontalScope())
                     {
-                        EditorGUILayout.HelpBox($"The cutscene is only as long as its shots. The player steps, enemies or title need {missing:0.0} s more: they get cut off.", MessageType.Warning);
+                        EditorGUILayout.HelpBox($"The cutscene is only as long as its shots. The player steps, enemies, title or subtitles need {missing:0.0} s more: they get cut off.", MessageType.Warning);
                         if (spec.shots.Count > 0 && GUILayout.Button(new GUIContent("Make The Last\nShot Longer", $"Adds {missing:0.0} s to the last shot."), GUILayout.Width(100), GUILayout.Height(38)))
                         {
                             so.ApplyModifiedProperties();
@@ -213,13 +213,16 @@ namespace Blackwood.ModSdk.Editor
                         {
                             if (GUILayout.Button("Start = Scene View")) FromView(i, true);
                             bool locked = i == spec.shots.Count - 1 && spec.endOnPlayerCamera && (racing ? spec.race == CutsceneSpec.RaceMoment.BeforeTheRace : spec.handOver);
-                            using (new EditorGUI.DisabledScope(locked))
-                                if (GUILayout.Button(new GUIContent("End = Scene View", locked ? "The last shot ends on the game camera (End On The Game Camera). Its end view is set when you build." : ""))) FromView(i, false);
+                            // the last shot's end is the game camera: say so in place of a greyed-out button
+                            if (locked) GUILayout.Label(new GUIContent(racing ? "End: the car camera (automatic)" : "End: the game camera (automatic)",
+                                "The last shot always ends on the camera gameplay uses, so the cutscene hands over without a jump. Untick End On The Game Camera to set this end yourself."), EditorStyles.miniLabel);
+                            else if (GUILayout.Button("End = Scene View")) FromView(i, false);
                         }
                         using (new EditorGUILayout.HorizontalScope())
                         {
                             if (GUILayout.Button("Look From Start")) LookThrough(s.fromPos, s.fromRot);
-                            if (GUILayout.Button("Look From End")) LookThrough(s.toPos, s.toRot);
+                            if (i != spec.shots.Count - 1 || !spec.endOnPlayerCamera || !(racing ? spec.race == CutsceneSpec.RaceMoment.BeforeTheRace : spec.handOver))
+                                if (GUILayout.Button("Look From End")) LookThrough(s.toPos, s.toRot);
                         }
                     }
                 }
@@ -381,7 +384,8 @@ namespace Blackwood.ModSdk.Editor
                     EditorGUILayout.PropertyField(p.FindPropertyRelative("hideGun"), new GUIContent("Hide The Gun"));
                 }
             }
-            if (GUILayout.Button(spec.PlayerActs ? "Add Player Step" : "Make The Player Act (Steps)"))
+            if (!spec.PlayerActs) EditorGUILayout.HelpBox("To make the player walk or stand somewhere during the cutscene, press Add Player Step. Each step is one walk (to its blue mark) or one standing animation. After the last step the player stands on its mark until gameplay starts.", MessageType.None);
+            if (GUILayout.Button("Add Player Step"))
             {
                 so.ApplyModifiedProperties();
                 Undo.RecordObject(spec, "Add step");

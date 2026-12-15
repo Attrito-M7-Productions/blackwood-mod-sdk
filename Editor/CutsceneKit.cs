@@ -249,16 +249,19 @@ namespace Blackwood.ModSdk.Editor
                 r.notes.Add("The player isn't moved to the cutscene (no player animation), so the last shot can't end on the game camera: gameplay cuts back from it.");
             // where the player is when gameplay comes back: the cutscene's spot, or where their last step ends
             Vector3 playerEnd = acting != null ? acting.endPos : go.transform.position;
+            // the shots as built: a copy, so the game-camera end below stays out of the plan (a shot added later would
+            // otherwise keep that end as its own, gliding to behind the player)
+            var shots = spec.shots.Select(CopyShot).ToList();
             if (endOnGame && racing)
             {
-                var last = spec.shots[spec.shots.Count - 1];
+                var last = shots[shots.Count - 1];
                 var (carPos, carYaw) = RaceCarPose(spec, go.transform);
                 last.toPos = CarCameraPosition(carPos, carYaw);
                 last.toRot = Quaternion.Euler(CarCameraPitch, carYaw, 0);
             }
             else if (endOnGame)
             {
-                var last = spec.shots[spec.shots.Count - 1];
+                var last = shots[shots.Count - 1];
                 // an acting player ends facing their own way: the game camera sits behind them, so the shot ends there
                 float yaw = acting != null ? acting.endRot.eulerAngles.y : last.toRot.eulerAngles.y;
                 last.toPos = playerEnd + Quaternion.Euler(0, yaw, 0) * GameCameraOffset;
@@ -268,17 +271,18 @@ namespace Blackwood.ModSdk.Editor
             // ---- camera shots
             var camRoot = NewChild(go.transform, "Cameras").transform;
             var camTrack = tl.CreateTrack<CinemachineTrack>(null, "cameraTrack");
-            var fadeKeys = new List<(float time, float alpha)>();
-            if (spec.fadeIn) { fadeKeys.Add((0, 1)); fadeKeys.Add((0.25f, 1)); fadeKeys.Add((1.2f, 0)); }
+            // each fade (the fade-in, each cut through black) is its own envelope; where they overlap the darker wins
+            var fades = new List<(float time, float alpha)[]>();
+            if (spec.fadeIn) fades.Add(new (float, float)[] { (0, 1), (0.25f, 1), (1.2f, 0) });
             float t0 = 0;
-            for (int i = 0; i < spec.shots.Count; i++)
+            for (int i = 0; i < shots.Count; i++)
             {
-                var s = spec.shots[i];
+                var s = shots[i];
                 float dur = Mathf.Max(0.1f, s.duration);
                 float blend = 0;
                 if (i > 0)
                 {
-                    var prev = spec.shots[i - 1];
+                    var prev = shots[i - 1];
                     float room = Mathf.Min(dur, Mathf.Max(0.1f, prev.duration));
                     switch (TransitionOf(prev, s))
                     {
@@ -288,7 +292,7 @@ namespace Blackwood.ModSdk.Editor
                         case CutsceneSpec.Transition.Fade:
                             // a cut hidden in a dip to black: down before it, up after it
                             float half = Mathf.Min(s.blend > 0 ? s.blend : 0.8f, room) / 2;
-                            fadeKeys.Add((t0 - half, 0)); fadeKeys.Add((t0 - 0.04f, 1)); fadeKeys.Add((t0 + 0.04f, 1)); fadeKeys.Add((t0 + half, 0));
+                            fades.Add(new (float, float)[] { (t0 - half, 0), (t0 - 0.04f, 1), (t0 + 0.04f, 1), (t0 + half, 0) });
                             break;
                     }
                 }
@@ -311,7 +315,7 @@ namespace Blackwood.ModSdk.Editor
                 move.trackOffset = TrackOffset.ApplyTransformOffsets;
                 pd.SetGenericBinding(move, anim);
                 // eased only where the cutscene starts and ends: in between the camera keeps moving through cuts and blends
-                bool lastShot = i == spec.shots.Count - 1;
+                bool lastShot = i == shots.Count - 1;
                 var clip = CameraMove(camRoot, s, shot.duration, i == 0, lastShot,
                     Mathf.Clamp(s.fov, 5, 120), lastShot && endOnGame ? (racing ? CarCameraFov : GameCameraFov) : Mathf.Clamp(s.fov, 5, 120));
                 clip.name = camGo.name + " Move";
@@ -326,7 +330,7 @@ namespace Blackwood.ModSdk.Editor
                 t0 += dur;
                 r.shots++;
             }
-            if (fadeKeys.Count > 0) Fade(go, tl, pd, fadeKeys, total);
+            if (fades.Count > 0) Fade(go, tl, pd, fades, total);
 
             // ---- camera hand-over (the game's BW_CameraRotationUpdateEntity, as in its cutscene template): the player's
             // camera, and the player if wanted, turn to the last shot's view, at the start (the player faces that way during
@@ -337,7 +341,7 @@ namespace Blackwood.ModSdk.Editor
                 if (hoType == null) r.notes.Add("This SDK's game scripts have no BW_CameraRotationUpdateEntity: the player's camera isn't turned at the end. Update the SDK.");
                 else
                 {
-                    var last = spec.shots[spec.shots.Count - 1];
+                    var last = shots[shots.Count - 1];
                     var ho = NewChild(go.transform, "Camera Hand-over");
                     ho.SetActive(false);
                     var e = last.toRot.eulerAngles;
@@ -430,6 +434,12 @@ namespace Blackwood.ModSdk.Editor
             // ---- wiring into the wave's stage (and out of any other stage it played in before)
             if (waveNo > 0 && wave1 != null && mission != null) { UnwireIntro(cd, waveNo - 1); WireIntro(cd, spec, mission, waveNo - 1, wave1Go, wave1, n > 0, r); }
             else if (waveNo == 0) UnwireIntro(cd);
+            else
+            {
+                // its wave is gone (fewer waves after a regenerate): drop the calls to the deleted wave objects
+                var doneEv = WaveKit.GetEvent(cd, "onCompletion");
+                if (doneEv != null) RemoveCalls(doneEv, (t, m) => t == null);
+            }
             // ---- into the race track's intro or finish slot (and out of it when it's no longer a race cutscene)
             WireRace(cd, racing ? spec.race : CutsceneSpec.RaceMoment.None, r);
 
@@ -464,6 +474,12 @@ namespace Blackwood.ModSdk.Editor
 
         // ------------------------------------------------------------------ pieces
 
+        static CutsceneSpec.Shot CopyShot(CutsceneSpec.Shot s) => new CutsceneSpec.Shot
+        {
+            name = s.name, fromPos = s.fromPos, fromRot = s.fromRot, toPos = s.toPos, toRot = s.toRot,
+            fov = s.fov, duration = s.duration, transition = s.transition, blend = s.blend,
+        };
+
         static GameObject NewChild(Transform parent, string name)
         {
             var c = new GameObject(name);
@@ -495,7 +511,7 @@ namespace Blackwood.ModSdk.Editor
         }
 
         // a black screen over everything, faded in and out by the timeline
-        static void Fade(GameObject go, TimelineAsset tl, PlayableDirector pd, List<(float time, float alpha)> keys, float total)
+        static void Fade(GameObject go, TimelineAsset tl, PlayableDirector pd, List<(float time, float alpha)[]> fades, float total)
         {
             var fade = NewChild(go.transform, "Fade");
             fade.SetActive(false);
@@ -516,9 +532,24 @@ namespace Blackwood.ModSdk.Editor
             var ac = act.CreateDefaultClip(); ac.start = 0; ac.duration = total;
 
             var curve = new AnimationCurve();
-            // keys at the same moment: the darker wins
-            foreach (var g in keys.GroupBy(k => Mathf.Round(Mathf.Clamp(k.time, 0, total) * 1000f) / 1000f).OrderBy(g => g.Key))
-                curve.AddKey(g.Key, g.Max(k => k.alpha));
+            // one envelope's black at a moment: straight lines between its keys, clear outside them
+            float At((float time, float alpha)[] f, float t)
+            {
+                if (t < f[0].time || t > f[f.Length - 1].time) return 0;
+                for (int k = 1; k < f.Length; k++)
+                    if (t <= f[k].time) return f[k].time - f[k - 1].time < 1e-4f ? Mathf.Max(f[k].alpha, f[k - 1].alpha) : Mathf.Lerp(f[k - 1].alpha, f[k].alpha, (t - f[k - 1].time) / (f[k].time - f[k - 1].time));
+                return f[f.Length - 1].alpha;
+            }
+            // keys at every envelope's corners, and closely spaced where two envelopes overlap: the darkest there
+            var times = fades.SelectMany(f => f.Select(k => k.time)).ToList();
+            for (int a = 0; a < fades.Count; a++)
+                for (int b = a + 1; b < fades.Count; b++)
+                {
+                    float lo = Mathf.Max(fades[a][0].time, fades[b][0].time), hi = Mathf.Min(fades[a][fades[a].Length - 1].time, fades[b][fades[b].Length - 1].time);
+                    for (float t = lo; t < hi; t += 0.05f) times.Add(t);
+                }
+            foreach (var t in times.Select(t => Mathf.Round(Mathf.Clamp(t, 0, total) * 1000f) / 1000f).Distinct().OrderBy(t => t))
+                curve.AddKey(t, fades.Max(f => At(f, t)));
             for (int k = 0; k < curve.length; k++)
             {
                 AnimationUtility.SetKeyLeftTangentMode(curve, k, AnimationUtility.TangentMode.ClampedAuto);
@@ -635,6 +666,20 @@ namespace Blackwood.ModSdk.Editor
                 }
             }
             else if (!string.IsNullOrEmpty(e.action)) r.errors.Add($"Enemy {i + 1}: no game animation '{e.action}' in this SDK.");
+            else if (last != null && last.end < total - 0.05)
+            {
+                // no action after the walk: stand on the mark (held, the walk would freeze mid-stride)
+                var idle = GameClip("enemy_rifle_idle") ?? GameClip("enemy_combat_idle");
+                if (idle != null)
+                {
+                    var c = track.CreateClip(idle);
+                    c.start = last.end; c.duration = total - last.end;
+                    var a = (AnimationPlayableAsset)c.asset;
+                    a.position = endPos;
+                    a.rotation = e.faceCamera || e.facePlayer ? Quaternion.LookRotation(Flat(face - endPos)) : heading;
+                    last = c;
+                }
+            }
 
             if (first != null) SetExtrapolation(first, TimelineClip.ClipExtrapolation.Hold, first == last ? TimelineClip.ClipExtrapolation.Hold : TimelineClip.ClipExtrapolation.None);
             if (last != null && last != first) SetExtrapolation(last, TimelineClip.ClipExtrapolation.None, TimelineClip.ClipExtrapolation.Hold);
@@ -709,6 +754,9 @@ namespace Blackwood.ModSdk.Editor
                 {
                     r?.notes.Add($"Player step {i + 1} is cut off when the cutscene ends ({part.start + part.duration:0.0} s of {total:0.0} s).");
                     part.duration = total - part.start;
+                    // gameplay picks up where the cut-off step leaves the player, not where it would have ended
+                    pos = part.pos + part.rot * (clip.averageSpeed * (float)part.duration);
+                    if (part.walks) pos.y = s.to.y;
                 }
                 plan.parts.Add(part);
                 t = part.start + part.duration;
@@ -728,12 +776,19 @@ namespace Blackwood.ModSdk.Editor
             var root = go.transform;
             var at = tl.CreateTrack<AnimationTrack>(null, "AttackerTrack");
             at.trackOffset = TrackOffset.ApplyTransformOffsets;
-            for (int i = 0; i < plan.parts.Count; i++)
+            // the last step holds to the end of the cutscene; a walk held on would keep walking past its mark, so a walk
+            // that arrives early is followed by the player standing (idle) on the mark until gameplay comes back
+            var parts = new List<PlayerPart>(plan.parts);
+            var final = parts[parts.Count - 1];
+            var idle = GameClip("player_idle");
+            if (final.walks && idle != null && final.start + final.duration < total - 0.05)
+                parts.Add(new PlayerPart { clip = idle, start = final.start + final.duration, duration = total - (final.start + final.duration), pos = plan.endPos, rot = plan.endRot, hideGun = final.hideGun });
+            for (int i = 0; i < parts.Count; i++)
             {
-                var part = plan.parts[i];
+                var part = parts[i];
                 var c = at.CreateClip(part.clip);
                 c.start = part.start;
-                bool last = i == plan.parts.Count - 1;
+                bool last = i == parts.Count - 1;
                 c.duration = last ? Math.Max(0.1, total - part.start) : part.duration;   // the last step holds to the end
                 c.displayName = part.clip.name;
                 var a = (AnimationPlayableAsset)c.asset;
@@ -741,7 +796,7 @@ namespace Blackwood.ModSdk.Editor
                 a.rotation = Quaternion.Inverse(root.rotation) * part.rot;
                 // a short crossfade into the next step, so the body doesn't pop from one pose to the next: this clip runs
                 // on under the next one's start (the next one still starts where the plan puts it)
-                double blend = last ? 0 : Math.Min(0.25, Math.Min(part.duration, plan.parts[i + 1].duration) / 2);
+                double blend = last ? 0 : Math.Min(0.25, Math.Min(part.duration, parts[i + 1].duration) / 2);
                 c.duration += blend;
                 if (blend > 0) c.blendOutDuration = blend;
                 SetExtrapolation(c, i == 0 ? TimelineClip.ClipExtrapolation.Hold : TimelineClip.ClipExtrapolation.None,
@@ -1265,6 +1320,7 @@ namespace Blackwood.ModSdk.Editor
             }
             foreach (var e in spec.enemies) need = Mathf.Max(need, e.start + 1.5f);   // a moment to be seen after it appears
             if (!string.IsNullOrEmpty(spec.title)) need = Mathf.Max(need, spec.titleStart + spec.titleDuration);
+            foreach (var l in spec.subtitles) if (!string.IsNullOrEmpty(l.text)) need = Mathf.Max(need, l.start + l.duration);
             return Mathf.Max(0, need - spec.Duration);
         }
 
@@ -1311,9 +1367,12 @@ namespace Blackwood.ModSdk.Editor
                     if (enter != null)
                         for (int i = 0; i < enter.GetPersistentEventCount(); i++)
                             if (ReferenceEquals(enter.GetPersistentTarget(i), cd) && enter.GetPersistentMethodName(i) == "PlayCinematicSequence") wired = true;
-                    if (!wired) yield return ("CUTSCENE_INTRO", w == 1
+                    int waves = mission != null ? StageCount(mission) : 0;
+                    if (!wired) yield return ("CUTSCENE_INTRO", w > waves
+                        ? $"Cutscene '{cd.name}' plays before wave {w}, but the mission has {waves} wave{(waves == 1 ? "" : "s")} now. In the Cutscene Kit set Before Wave to a wave from 1 to {waves} (or untick Plays Before A Wave), then press Build."
+                        : w == 1
                         ? $"Intro '{cd.name}' isn't played by the mission's first stage (the waves were regenerated?). Press Build in the Cutscene Kit."
-                        : $"Cutscene '{cd.name}' isn't played before wave {w} (the waves were regenerated, or there are fewer now?). Press Build in the Cutscene Kit.", cd);
+                        : $"Cutscene '{cd.name}' isn't played before wave {w} (the waves were regenerated?). Press Build in the Cutscene Kit.", cd);
                     if (bind > 0 && cd.GetComponent(T("CinematicToEncounterTrigger") ?? typeof(Transform)) == null)
                         yield return ("CUTSCENE_ENEMIES_STUCK", $"Cutscene '{cd.name}' spawns enemies but doesn't hand them to wave {w}: they'd stand frozen after it. Press Build in the Cutscene Kit.", cd);
                 }

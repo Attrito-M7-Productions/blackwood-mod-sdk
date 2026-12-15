@@ -1,8 +1,10 @@
 # Blackwood Mod SDK: Creator Guide
 
-This guide takes you from an empty Unity project to a mod on the Steam Workshop. Read **Before you start** and
-**Your first hour** first; the rest is reference you can come back to. Open it again anytime from **Blackwood Mod SDK >
-Creator Guide** or the **Guide** button in the Mod Manager.
+This guide takes you from an empty Unity project to your own mod in Blackwood, and then onto the Steam Workshop.
+
+**How to read it:** do **Before you start** and **Your first hour** in order. They take about an hour and end with a
+mod running in the game. Everything after that is for when you need it. You can open this guide again at any time from
+**Blackwood Mod SDK > Creator Guide** (the menu at the top of Unity), or the **Guide** button in the Mod Manager.
 
 ---
 
@@ -13,63 +15,116 @@ Creator Guide** or the **Guide** button in the Mod Manager.
 * **Maps**: a level the player can walk around in.
 * **Content**: prefabs and data other mods can use (no level of its own).
 
-A mod is built from the game's own components and the game's props, plus your own models, materials, textures and
-sounds. Every mod is played as a **separate run**: no money, progress, unlocks or saves carry over in either direction,
-and Steam achievements and stats are off while it runs.
+A mod is built from the game's own components and props, plus your own models, materials, textures and sounds.
 
-Mods can't contain code (C# scripts), can't use the game's own levels, characters or art (apart from the game props in
-the SDK), and always look like the game: lighting and post-processing come from the game's stage looks.
+A few things to know before you start:
+* A mod is played as a **separate run**. Money, progress, unlocks and saves don't carry over in either direction, and
+  Steam achievements and stats are off while it runs.
+* Mods can't contain code (C# scripts).
+* Mods can't use the game's own levels, characters or art, apart from the game props that come with the SDK.
+* Mods always look like the game: their lighting and colour come from the game's stage looks.
+
+---
+
+## Words used in this guide
+
+Unity has its own names for its windows. These are the ones this guide uses:
+
+| Word | What it is |
+|---|---|
+| **Scene** | One level. It's saved as a `.unity` file. |
+| **Scene view** | The big 3D view where you look around the level and move things. Hold the right mouse button and use W A S D to fly; scroll to move closer. |
+| **Hierarchy** | The list of everything in the open scene (usually on the left). Click a name there to select it. |
+| **Inspector** | The panel showing the selected object's settings (usually on the right). |
+| **Project window** | Your files (usually at the bottom). |
+| **Console** | Unity's message list: **Window > General > Console**. The SDK writes what it did there. |
+| **Game object** | Anything in the Hierarchy: a wall, a light, a camera. |
+| **Mod definition** | The file with your mod's name, id and version (`<id>.moddef.asset`). |
+| **Validate** | Check the mod for problems. **Build**: turn it into files the game can load. **Install**: copy those files into the game. |
 
 ---
 
 ## Before you start
 
-* **Windows** and **Unity 6000.5.3f1** exactly (Unity Hub > Installs > Install Editor > Archive). Mods built with any
-  other Unity version won't load.
-* **Blackwood** on Steam, to test your mod and to publish it.
-* The SDK package, `com.blkwd.modsdk-<version>.tgz`.
+You need:
+* **Windows**.
+* **Unity 6000.5.3f1**, exactly that version. Mods built with any other version don't load. To get it: Unity Hub >
+  **Installs** > **Install Editor** > **Archive** tab, then find 6000.5.3f1.
+* **Blackwood** on Steam, to test and publish your mod.
+* The SDK file, `com.blkwd.modsdk-<version>.tgz`.
 
 ### Set up a project
 
-1. In Unity Hub, create a new project with Unity 6000.5.3f1 (the **3D** template is fine; the SDK switches it to HDRP).
-2. **Window > Package Manager > + > Install package from tarball...** and pick the SDK `.tgz`. Unity installs HDRP and
-   the other packages it needs; the first time takes a while. Unity may warn that the package is **unsigned** (it
-   comes from us, not the Asset Store): close the warning.
-3. **Blackwood Mod SDK > Set Up Project (Layers, Tags, HDRP)**. This gives the project the game's layers, tags, render
-   pipeline settings, lighting presets, stage looks and audio mixer. Run it again after every SDK update.
+1. In Unity Hub, press **New project**, pick Unity 6000.5.3f1 and the **3D** template, and create it. (The SDK switches
+   the project to the game's HDRP graphics for you.)
+2. In Unity, open **Window > Package Manager**. Press the **+** at the top left, choose **Install package from
+   tarball...**, and pick the SDK `.tgz` file.
+   * The first time takes a while: Unity installs the packages the SDK needs.
+   * If Unity warns that the package is **unsigned**, close the warning. It's unsigned because it comes from us, not
+     from the Asset Store.
+3. From the top menu, run **Blackwood Mod SDK > Set Up Project (Layers, Tags, HDRP)**. It gives the project the game's
+   layers, graphics settings, lighting presets, stage looks and sound mixer.
 
-Don't add other copies of Steam Audio or Steamworks.NET to the project: the SDK brings the game's versions.
+**After every SDK update, run Set Up Project again.**
+
+Don't add your own copy of Steam Audio or Steamworks.NET to the project. The SDK brings the game's versions.
 
 ---
 
 ## Your first hour
 
-1. **Blackwood Mod SDK > Import Example Mod (Wave Arena)**. It sets up the project, imports the example into
-   `Assets/Samples/...` and opens its level. Look around the Hierarchy:
+You'll open the example mod, check it, and play it in the game. Your own mods work the same way.
 
-   | Object | What it is |
-   |---|---|
-   | `Level` | The arena: floor, walls and cover blocks on the **Level** layer, with solid colliders. |
-   | `Player Start` | Where the player spawns. |
-   | `Wave Spawn Points` | Where enemies come in, out of the player's sight. |
-   | `Mission`, `EncounterWaveCollection`, `Encounter_GlobalSetup` | The waves, generated by the Wave Kit. |
-   | `Cover Volumes` | Player cover and parkour (vault, climb) around the cover blocks, made by the Cover Kit. |
-   | `Borders` | Invisible walls where the player could leave the map. |
-   | `Lighting` | The game's Sun and Moon, a stage look, a probe volume and a reflection probe. |
-   | `Sounds`, `Steam Audio` | An ambient loop on the game's mixer, and the level's Steam Audio geometry. |
-   | `Game Props` | Placeholders for the game's destructibles, an explosive, a throwable and a wall takedown. |
+### 1. Open the example
 
-   ![The example's level in the Scene view: cover blocks, the takedown wall and the game props shown as their real models inside their size outlines](images/scene-view.png)
+Run **Blackwood Mod SDK > Import Example Mod (Wave Arena)**. The example's level opens. Look at the Hierarchy:
 
-2. **Blackwood Mod SDK > Mod Manager**, select *Wave Arena (Example)*, press **Validate**, then **Build**. It should
-   pass with no errors. Messages show up under the buttons; the **?** next to one explains it.
+| Object | What it is |
+|---|---|
+| `Level` | The arena: floor, walls and cover blocks. |
+| `Player Start` | Where the player appears. |
+| `Wave Spawn Points` | Where enemies come in, out of the player's sight. |
+| `Mission`, `EncounterWaveCollection`, `Encounter_GlobalSetup` | The waves, made by the Wave Kit. |
+| `Cover Volumes` | Where the player can take cover and vault or climb, made by the Cover Kit. |
+| `Borders` | Invisible walls that keep the player in the map. |
+| `Lighting` | The game's sun and moon, a stage look and the baked light. |
+| `Sounds`, `Steam Audio` | Background sound, and the data for the game's echoes. |
+| `Game Props` | The game's breakable props, an explosive, a throwable and a wall takedown. |
 
-   ![The Mod Manager, with Rules next to Validate and Build](images/mod-manager.png)
-3. Set **Game Mods folder** to `%USERPROFILE%\AppData\LocalLow\AttritoM7 Productions\Blackwood\Mods` (create the
-   folder if it isn't there) and press **Build and install into game**.
-4. Start Blackwood, open **Workshop Content** on the main menu, pick **Wave Based Missions** and play *Wave Arena*.
+![The example's level in the Scene view: cover blocks, the takedown wall and the game props shown as their real models inside their size outlines](images/scene-view.png)
 
-That's the whole loop. Your own mod works the same way.
+### 2. Check and build it
+
+1. Open **Blackwood Mod SDK > Mod Manager**.
+2. In its list, click **Wave Arena (Example)**.
+3. Press **Validate**. Messages appear under the buttons. There should be no errors (red). The **?** next to a
+   message explains it.
+4. Press **Build**. When it's done, a line under the buttons starts with **Built**. If a build fails, a message says why.
+
+![The Mod Manager, with Rules next to Validate and Build](images/mod-manager.png)
+
+### 3. Put it into the game
+
+The game loads mods from its **Mods folder**:
+`C:\Users\<you>\AppData\LocalLow\AttritoM7 Productions\Blackwood\Mods`
+
+1. In the Mod Manager, find **Game Mods folder** and press **...** next to it.
+2. Go to `C:\Users\<you>\AppData\LocalLow\AttritoM7 Productions\Blackwood` and select the **Mods** folder. (If there's
+   no Mods folder, make one there.) The `AppData` folder is hidden in File Explorer: type `%USERPROFILE%\AppData\LocalLow`
+   into the address bar of the folder picker to get there.
+3. Close the game if it's running.
+4. Make sure the right mod is selected in the Mod Manager's list, then press **Build and install into game**.
+5. A message says **Installed**, with the folder it went into. The Console says the same. If it says the install
+   failed, read the reason: usually the game was still running.
+
+You only set the Mods folder once. Every project on this PC uses the same setting.
+
+### 4. Play it
+
+1. Start Blackwood.
+2. On the main menu, open **Workshop Content**, pick **Wave Based Missions**, and play *Wave Arena*.
+
+That's the whole loop: **change something, Build and install, start the game.** Your own mod works the same way.
 
 ---
 
@@ -244,86 +299,152 @@ view centre. Build it and race it in the game.
 
 ### A cutscene, step by step
 
-The **Cutscene Kit** makes cutscenes the way the game's own levels do: camera shots on a Timeline, enemies from the
-game's pool walking in and taunting, a title card and subtitle lines. A cutscene can play **before a wave**: the
-intro plays when the mission starts, before wave 1, and others when the wave before theirs is cleared (reinforcements
-arriving before wave 4, say). Its enemies then become that wave: they don't vanish, they start fighting from where the
-cutscene left them.
+The **Cutscene Kit** makes cutscenes the way the game's own levels do: camera shots, enemies walking in and taunting,
+the player walking into place, a title and subtitles.
 
-1. Open **Blackwood Mod SDK > Cutscene Kit** and press **New**. Tick **Plays Before A Wave** and set **Before Wave**
-   (1 is the mission intro; the first cutscene starts as one).
-   To start over, press **Delete** in the kit rather than deleting the object in the Hierarchy: Delete gives the wave
-   its own start back and clears away the cutscene's files.
-2. **Shots.** Each shot is a camera that moves from a start view to an end view. Move the Scene view to where the shot
-   starts and press **Start = Scene View**, then to where it ends and press **End = Scene View**. **Look From Start** and
-   **Look From End** put the Scene view back there. Set each shot's length and field of view.
-   * **From The Shot Before**: how one shot turns into the next. *Blend* glides between the two cameras, *Fade* dips
-     to black and cuts there, *Cut* cuts. *Auto* (the default) blends when the two cameras are close and fades when
-     they're far apart: a long blend flies the camera through walls.
-   * The camera moves at an even speed and keeps moving through cuts; it only eases in at the very start and settles
-     at the very end. **Fade In From Black** opens the cutscene from black.
-3. **Player.** Leave **Player clip** empty to keep the player in the gameplay pose (gun out), or pick one of the game's
-   animations (idle, walk, sprint, walk in fixing a cuff). In a cutscene before a later wave the player is wherever they
-   were when the last wave was cleared: without an animation they stay there (frame shots that don't need them, and
-   gameplay cuts back from the last shot); with one they're moved to the cutscene object's spot first.
-   * **Make The Player Act** turns the player into an actor with **steps** that play one after another. The first
-     starts at the cutscene object's position, facing its forward. A walk or sprint walks the player in a straight
-     line to the step's blue mark (drag it in the Scene view); an idle or other standing animation plays where they
-     are, turned to face the mark, for the step's **Seconds**. Tick **Hide The Gun** on steps where an unarmed
-     animation would look wrong with a gun in hand; the guns come back at the end. The Scene view draws the path and
-     a ring where the player ends: gameplay picks up there, with the camera behind them.
-4. **Enemies.** With **Enemies From The Wave** ticked, the cutscene uses its wave's enemies (same types, guns and pool):
-   regenerate the waves and they follow. Each enemy has a red start mark and a green end mark in the Scene view; drag
-   them. It walks from start to end (pick the walk: gun up, gun down, fists up) and then plays an action (aim, taunt,
-   back off) facing the player. The kit warns when a walk goes into something solid.
-   * Your own animations: pick *(your own clip)* in **Walk** or **Then** and set **Or Your Own Walk** / **Or Your Own
-     Clip**. Any humanoid clip works (import its model with Rig set to Humanoid; a Mixamo download is fine). A walk
-     needs root motion (leave Bake Into Pose off for XZ), and the enemy covers the clip's own speed, so a run reaches
-     the end mark sooner. The clips go into the mod with it.
-5. **Title** and **subtitles**: the big title, a smaller line under it, and timed subtitle lines.
-6. **Camera hand-over** turns the player's camera to the last shot's view when the cutscene ends, so gameplay picks up
-   looking the same way. **Turn player** turns the player with it. **End On The Game Camera** (on by default) makes
-   the last shot end exactly where the game's camera will be, behind the player's right shoulder, so there's no jump
-   into gameplay: start the last shot behind the player and the kit sets where it ends.
-7. **Skippable**: players can hold to skip.
-8. Press **Build**. It makes the Timeline, the cameras and the tracks, and wires the cutscene into its wave's stage
-   (instead of the stage switching the wave on). **Open Timeline** to fine-tune; but Build remakes the tracks from the plan, so keep changes in the kit.
-   The cutscene is as long as its shots: if the player's steps or the enemies need longer, **Length** warns and
-   **Make The Last Shot Longer** fixes it. Build only changes the scene; to see it in the game press **Build Mod And
-   Install Into Game** (it saves the scene, builds and installs the mod), then start the mod again.
-9. Test in the game.
+A cutscene usually plays **before a wave**:
+* The **intro** plays when the mission starts, before wave 1.
+* Others play when the wave before theirs is cleared, like reinforcements arriving before wave 4.
+* Its enemies **are** that wave. When the cutscene ends they don't vanish: they start fighting from where they stand.
 
-The cutscene's plan is saved next to its Timeline (`<name>.cutscene.asset`) and is editor-only: it isn't packed
-into the mod. Regenerating waves in the Wave Kit rebuilds before-wave cutscenes by itself, so they keep playing before their wave.
-The endless last wave can have a cutscene before its first round, but can't take the cutscene's enemies (it spawns a
-fresh wave every round).
+Open **Blackwood Mod SDK > Cutscene Kit**. Keep it open next to the Scene view the whole time.
 
-**Time trials.** In a scene with a race track the kit offers **New Race Intro** and **New Finish** instead of New.
-* **Race intro** (Race: *Before The Race*) plays once the player is seated in the car, before the countdown; the
-  countdown starts when it ends. It starts as a flight along the track (**Shots: Fly Over The Track**: a few
-  checkpoints from high up, then onto the car on the start line). With **End On The Car Camera** the last shot ends
-  exactly where the driving camera sits, so the race starts without a jump.
-* **Finish** (Race: *At The Finish*) plays when the car crosses the finish line, before the results. The game moves
-  the cutscene object onto the car where it stopped, facing the way the car faces, so frame the shots around the
-  cutscene object (it's placed on the finish line; **Shots: Around The Car** makes three to start from).
-* The player stays in the car and can't drive while either plays; there are no enemies or player animations. One
-  intro and one finish per track: Build wires them into the track (**BW Race Track > Intro / Finish Cutscene**).
-  Restarting the race doesn't play the intro again.
+#### 1. Make the cutscene
 
-Animations: the SDK ships a short list of the game's humanoid clips (`Packages/com.blkwd.modsdk/Animations`). They
-work on the player, the game's enemies and any humanoid model. You can also use your own clips on the player and the enemies.
-People who aren't enemies (bystanders, a contact) aren't in the kit yet: place your own humanoid model and animate
-it on the Timeline yourself.
+1. Press **New**. A new object named **Intro Cutscene** appears in the Hierarchy. (The first cutscene is always the
+   intro. To rename it, right-click it in the Hierarchy and choose **Rename**.)
+2. **Plays Before A Wave** is ticked and **Before Wave** is 1. For a cutscene before a later wave, set that wave's
+   number.
+
+To get rid of a cutscene, select it and press **Delete** in the kit. Don't delete it in the Hierarchy: the kit's
+Delete also gives the wave its normal start back.
+
+#### 2. Add the shots
+
+A **shot** is one camera. It glides from a **start view** to an **end view** over its length. You set both views by
+moving the Scene view, then pressing a button.
+
+Add all your shots first, then set their ends:
+
+1. A new cutscene already has **Shot 1**. Fly the Scene view to where Shot 1 starts and press **Start = Scene View** on
+   Shot 1.
+2. For each more shot: fly to where it starts and press **Add Shot From Scene View** (at the bottom of the shots).
+3. Now give each shot except the last its end view: fly to where it should end and press **End = Scene View** on that
+   shot. (Until you do, the shot holds still.)
+4. Set each shot's length in seconds.
+
+Good to know:
+* **Look From Start** and **Look From End** move the Scene view back to a shot's view, so you can check or change it.
+* **Start = Scene View** replaces a shot's start view.
+* The **last shot's end is set for you**. The kit shows *End: the game camera (automatic)*: the camera ends exactly
+  where the gameplay camera will be (behind the player's right shoulder), so there's no jump when play starts. Start the
+  last shot somewhere behind the player. To set the end yourself instead, untick **End On The Game Camera**.
+* **From The Shot Before** sets how one shot changes to the next: *Blend* glides, *Fade* dips to black, *Cut* cuts.
+  *Auto* glides when the two cameras are close and fades when they're far apart.
+* **Fade In From Black** starts the whole cutscene from black.
+
+#### 3. Move the player (optional)
+
+Without anything set, the player just stands at the cutscene's spot in the gameplay pose, gun out.
+
+To give the player a single animation, pick it in **Animation** (idle, walk, sprint, a few more).
+
+To make the player do several things one after another, press **Add Player Step** once per step:
+* Each step has an **Animation** and a blue mark in the Scene view, labelled *Player 1*, *Player 2* and so on.
+* The first step starts at the cutscene object's position, facing the way it faces.
+* A **walk** or **sprint** walks the player in a straight line to the step's mark. Drag the mark in the Scene view.
+* An **idle** (or another standing animation) plays where the player stands, turned to face the mark, for the step's
+  **Seconds**.
+* After the last step, the player stands on its mark until the cutscene ends. A ring marked *Player ends here* shows
+  where gameplay starts.
+* Tick **Hide The Gun** on a step where holding a gun would look wrong. The gun comes back at the end.
+
+In a cutscene before a later wave, the player is wherever they were when the last wave was cleared. With no animation
+they stay there (so pick shots that don't need them). With an animation or steps they're moved to the cutscene's spot
+first.
+
+#### 4. Set up the enemies
+
+With **Enemies From The Wave** ticked, the cutscene uses that wave's enemies: the same types, guns and number as in the
+Wave Kit. If you change the waves later, the cutscene follows.
+
+Each enemy has two marks in the Scene view: **red** where it starts and **green** where it ends. Drag them.
+* **Walk**: how it walks from red to green (gun up, gun down, fists up).
+* **Then**: what it does when it arrives (aim, taunt, back off), facing the player.
+* **Starts At (s)**: how many seconds into the cutscene it starts walking.
+* The kit warns you when a walk goes into a wall.
+
+Your own animations: in **Walk** or **Then**, pick *(your own clip)*, then set **Or Your Own Walk** / **Or Your Own
+Clip**. Any humanoid animation works (import its model with Rig set to Humanoid; a Mixamo download is fine). A walk
+needs root motion.
+
+#### 5. Title and subtitles (optional)
+
+Open **Title and subtitles**: a big title, a smaller line **Under The Title**, and subtitle lines with a start time.
+
+#### 6. Build it and check the length
+
+1. Press **Build**. It makes the cameras and the timeline, and hooks the cutscene into its wave.
+2. Look at **Length**. The cutscene is exactly as long as its shots added together. If the player, the enemies, the
+   title or subtitles need longer, a yellow warning says by how much. Press **Make The Last Shot Longer** and **Build**
+   again.
+3. Press **Open Timeline** and drag the white line to preview it in the Scene view. (Change things in the kit, not in
+   the Timeline: Build remakes the timeline from the kit's plan.)
+
+#### 7. See it in the game
+
+**Build** only changes your scene. To play it in the game:
+1. Close the game.
+2. Press **Build Mod And Install Into Game** in the kit (it saves the scene, builds the mod and installs it).
+3. Start the game and play the mod.
+
+#### More
+
+* **Camera Hand-over** turns the player's camera to match the last shot when the cutscene ends. **Turn The Player
+  Too** turns the player with it.
+* **Skippable**: players can hold a button to skip it.
+* The kit's plan is saved next to its timeline (`<name>.cutscene.asset`). It's for the editor only and isn't packed
+  into the mod.
+* After you change the waves in the Wave Kit, before-wave cutscenes update by themselves. If there are fewer waves
+  now, the validator tells you which cutscene points at a wave that's gone.
+* The endless last wave can have a cutscene before its first round, but it can't take the cutscene's enemies.
+* People who aren't enemies (bystanders, a contact) aren't in the kit yet: place your own humanoid model and animate it
+  in the Timeline yourself.
+* The SDK comes with a short list of the game's animations (`Packages/com.blkwd.modsdk/Animations`). They work on the
+  player, the game's enemies and any humanoid model.
+
+**Time trials.** In a level with a race track, the kit shows **New Race Intro** and **New Finish** instead of New.
+* **Race intro** plays once the player is in the car, before the countdown. **Shots: Fly Over The Track** makes a
+  flight along the track that ends behind the car. With **End On The Car Camera**, the last shot ends exactly where the
+  driving camera is.
+* **Finish** plays when the car crosses the finish line, before the results. The game moves the cutscene object onto
+  the car where it stopped, so frame the shots around the cutscene object. **Shots: Around The Car** makes three shots
+  to start from.
+* The player stays in the car. There are no enemies or player animations. One intro and one finish per track; Build
+  connects them to the track. Restarting the race doesn't play the intro again.
 
 ---
 
 ## Testing in the game
 
-**Build and install into game** copies the built mod into the game's Mods folder. Restart the game (or reopen the
-**Workshop Content** screen) to see the new build. If the game can't load a mod it shows it with a red **!**; select it
-and press **Details** to see why.
+1. Close the game. (The game keeps its mod files open, so installing while it runs fails.)
+2. In the **Mod Manager**, select your mod in the list and press **Build and install into game**.
+3. Check the message: **Installed** names the folder the mod went into. It should be the game's Mods folder,
+   `C:\Users\<you>\AppData\LocalLow\AttritoM7 Productions\Blackwood\Mods`.
+4. Start the game, open **Workshop Content**, and play your mod.
 
-Your built mod is in `BuiltMods/<id>/` in the project folder, with a zip of it next to it.
+**I don't see my changes in the game.**
+* Check that you selected the right mod in the Mod Manager's list before pressing the button. The message names the
+  mod it installed.
+* Check the **Game Mods folder** in the Mod Manager is the game's Mods folder (above).
+* Check you started the game **after** installing.
+
+**My mod shows twice in the game.** You have two mods with the same name: one installed by you, one from the Workshop,
+or two folders in the Mods folder. Each mod's folder in the Mods folder is named after its **Mod Id**.
+
+**The game shows my mod with a red !** The game couldn't load it. Select it and press **Details** to see why.
+
+Your built mod is also in `BuiltMods/<id>/` in your project folder, with a zip next to it.
 
 ---
 
@@ -457,7 +578,7 @@ at that message.
 | `CUTSCENE_ENEMIES_STUCK` | Error | The cutscene spawns enemies but never hands them to an encounter: they'd stand frozen after it. Press **Build**. |
 | `CUTSCENE_ENEMY_TRACK` | Warning | An enemy has no `_GetXEnemy` track and stands where it spawned. |
 | `CUTSCENE_CAMERA_PRIORITY` | Warning | A cutscene camera's priority isn't -1, so it can take over the game camera outside the cutscene. |
-| `CUTSCENE_INTRO` | Warning | A before-wave cutscene isn't played by its wave's stage (waves regenerated, or fewer now). Press **Build**. |
+| `CUTSCENE_INTRO` | Warning | A before-wave cutscene isn't played by its wave. Press **Build** in the Cutscene Kit. If the mission has fewer waves now, set **Before Wave** to one it has (the message says how many), then Build. |
 | `CUTSCENE_DELETED` | Error | A cutscene was deleted from the Hierarchy and its wave has nothing to start it. Open the Cutscene Kit: it puts the wave's start back. Use the kit's **Delete** next time. |
 | `CUTSCENE_RACE` | Warning | A race intro or finish cutscene isn't the one the race track plays, or there's no track. Press **Build**. |
 
@@ -511,6 +632,7 @@ at that message.
 | `POST_FACING` | Warning | A cover post's blue axis has to point at its cover. |
 | `POST_NO_ZONE` | Warning | Posts outside every hardpoint zone are never used. Grow the zone (the Wave Kit refits it). |
 | `ZONE_NO_COVER` | Warning | A hardpoint zone has no cover posts in it. |
+| `POSTS_MISSING` | Error | The post library still lists cover posts you deleted, so enemies stand where they spawn. **Blackwood Mod SDK > Create > Refresh Post Library**. |
 
 ### Lighting and look
 
@@ -570,5 +692,9 @@ at that message.
 * **Publishing says Steam isn't running / the account doesn't own the game.** Start Steam with the account that owns
   Blackwood and try again.
 * **The game says the mod was made for an older version.** See **When the game updates**.
+* **I built and installed but the game shows the old version, or nothing.** See **Testing in the game**: usually the
+  wrong mod was selected, the Mods folder isn't the game's, or the game was running.
+* **A cutscene doesn't play, or ends before the enemies arrive.** Press **Build** in the Cutscene Kit, then **Build Mod
+  And Install Into Game**. Check the **Length** warning: a cutscene is only as long as its shots.
 
 The file format the game reads is described in [mod-format.md](mod-format.md).

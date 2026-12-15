@@ -241,11 +241,13 @@ namespace Blackwood.ModSdk.Editor
                 sky = Undo.AddComponent<StaticLightingSky>(go);
             }
             if (sky.profile == profile && sky.staticLightingSkyUniqueID == skyId && sky.staticLightingCloudsUniqueID == cloudId) return null;
-            Undo.RecordObject(sky, "Static lighting sky");
-            sky.profile = profile;
-            sky.staticLightingSkyUniqueID = skyId;
-            sky.staticLightingCloudsUniqueID = cloudId;
-            EditorUtility.SetDirty(sky);
+            // written through the serialized fields: HDRP's property setters rebuild the sky through the volume system,
+            // which throws when it hasn't started yet (a project just opened, batch builds)
+            var so = new SerializedObject(sky);
+            so.FindProperty("m_Profile").objectReferenceValue = profile;
+            so.FindProperty("m_StaticLightingSkyUniqueID").intValue = skyId;
+            so.FindProperty("m_StaticLightingCloudsUniqueID").intValue = cloudId;
+            so.ApplyModifiedProperties();
             EditorSceneManager.MarkSceneDirty(scene);
             return $"bakes light with the sky of {profile.name}";
         }
