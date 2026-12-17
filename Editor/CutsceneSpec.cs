@@ -119,6 +119,25 @@ namespace Blackwood.ModSdk.Editor
         /// <summary>The wave it plays before, or 0 for none (always 0 in a time trial).</summary>
         public int BeforeWave => intro && race == RaceMoment.None ? Mathf.Max(1, wave) : 0;
 
+        [Tooltip("Made by hand in the Timeline window, the way the game's own missions are: Build sets the cutscene up and wires it into the mission, but never touches its tracks, cameras or clips.")]
+        public bool handMade;
+        [Tooltip("Plays when the last wave is cleared, and the mission ends when it's over (not with an endless last wave).")]
+        public bool outro;
+        [Tooltip("Plays once, when the player walks into its trigger area (the 'Trigger Area' box under the cutscene: move and size it in the Scene view).")]
+        public bool area;
+
+        public enum Start { BeforeWave, LastWaveCleared, PlayerEntersArea, NothingStartsIt }
+
+        /// <summary>What starts it in a wave mission (the fields above, one at a time).</summary>
+        public Start StartsWhen
+        {
+            get => intro ? Start.BeforeWave : outro ? Start.LastWaveCleared : area ? Start.PlayerEntersArea : Start.NothingStartsIt;
+            set { intro = value == Start.BeforeWave; outro = value == Start.LastWaveCleared; area = value == Start.PlayerEntersArea; }
+        }
+
+        public bool AfterLastWave => outro && !intro && race == RaceMoment.None;
+        public bool OnArea => area && !intro && !outro && race == RaceMoment.None;
+
         public enum RaceMoment { None, BeforeTheRace, AtTheFinish }
 
         [Tooltip("Time trials: plays once the player is in the car, before the countdown; or when the car crosses the finish line, before the results (it's moved onto the car, so its shots are around the car). The player stays in the car; there are no enemies.")]

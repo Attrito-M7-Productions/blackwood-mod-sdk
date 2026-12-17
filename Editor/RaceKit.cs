@@ -28,6 +28,7 @@ namespace Blackwood.ModSdk.Editor
         public static Type TrackType => T("BW_RaceTrack");
         public static Type CheckpointType => T("BW_RaceCheckpoint");
         public static Type StartType => T("BW_RaceCarStart");
+        public static Type DriftType => T("BW_DriftEvent");   // null with an older stub
 
         public static string[] Cars
         {
@@ -61,10 +62,13 @@ namespace Blackwood.ModSdk.Editor
             var track = FindTrack(scene);
             var start = FindStart(scene);
 
-            EditorGUILayout.HelpBox("A time trial: the player drives the game's car from the Car Start through your checkpoints in order. " +
-                                    "The last checkpoint is the finish line. On a circuit, put it just in front of the car: a lap ends when the car " +
-                                    "has been through all the others and comes back through it. The game does the countdown, timing, resets, " +
-                                    "results, best times and ghosts.", MessageType.None);
+            var drift = DriftType != null ? FindDrift(scene) : null;
+            EditorGUILayout.HelpBox("Two kinds of car mod, both starting from the Car Start:\n" +
+                                    "- A time trial: drive through your checkpoints in order. The last checkpoint is the finish line. On a circuit, " +
+                                    "put it just in front of the car: a lap ends when the car has been through all the others and comes back through it.\n" +
+                                    "- A drift event: score as many points as you can before the clock runs out (drifts, burnouts, speed, spins), " +
+                                    "with bronze, silver and gold targets.\n" +
+                                    "The game does the countdown, scoring or timing, resets, results, best scores and leaderboards.", MessageType.None);
 
             _scroll = EditorGUILayout.BeginScrollView(_scroll);
 
@@ -94,9 +98,10 @@ namespace Blackwood.ModSdk.Editor
             EditorGUILayout.LabelField("Track", EditorStyles.boldLabel);
             if (track == null)
             {
-                using (new EditorGUI.DisabledScope(start == null))
+                using (new EditorGUI.DisabledScope(start == null || drift != null))
                     if (GUILayout.Button("Create Track (finish line in front of the car)")) Select(CreateTrack(scene));
                 if (start == null) EditorGUILayout.HelpBox("Place the Car Start first: the finish line goes in front of it.", MessageType.Info);
+                else if (drift != null) EditorGUILayout.HelpBox("This scene is a drift event (below). A mod is one or the other.", MessageType.None);
             }
             else
             {
@@ -106,6 +111,12 @@ namespace Blackwood.ModSdk.Editor
                 EditorGUILayout.PropertyField(so.FindProperty("countdown"), new GUIContent("Countdown (s)"));
                 EditorGUILayout.PropertyField(so.FindProperty("fallDistance"), new GUIContent("Reset below (m)", "The car is put back on its last checkpoint when it falls this far below the lowest checkpoint."));
                 EditorGUILayout.PropertyField(so.FindProperty("flippedSeconds"), new GUIContent("Reset when flipped (s)"));
+                var ghost = so.FindProperty("ghostSource");
+                if (ghost != null)   // null with an older stub
+                    EditorGUILayout.PropertyField(ghost, new GUIContent("Ghost to race",
+                        "Your Best: the player's own best run. Player Ahead: the player one place above them on the track's Steam " +
+                        "leaderboard (the number 1 while they have no time yet). Top Player: the leaderboard's number 1. Offline, or " +
+                        "when that ghost can't be loaded, the player races their own best."));
                 so.ApplyModifiedProperties();
 
                 var gates = Checkpoints(track);
@@ -135,9 +146,41 @@ namespace Blackwood.ModSdk.Editor
                 }
             }
 
+            // ---- drift event (instead of a track)
+            EditorGUILayout.Space();
+            EditorGUILayout.LabelField("Drift event", EditorStyles.boldLabel);
+            if (DriftType == null)
+                EditorGUILayout.HelpBox("This SDK's stub assembly has no drift event (BW_DriftEvent). Update the Blackwood Mod SDK.", MessageType.Warning);
+            else if (drift == null)
+            {
+                using (new EditorGUI.DisabledScope(track != null))
+                    if (GUILayout.Button("Create Drift Event")) Select(CreateDrift(scene));
+                EditorGUILayout.HelpBox(track != null ? "The scene has a time trial track. A mod is one or the other: delete the track to make a drift event."
+                                                      : "Instead of a track: a timed score attack anywhere the car can drive. Place the Car Start, then create the event.", MessageType.Info);
+            }
+            else
+            {
+                var so = new SerializedObject(drift);
+                so.Update();
+                EditorGUILayout.PropertyField(so.FindProperty("duration"), new GUIContent("Length (s)", "How long the event lasts. 180 = 3 minutes, like the game's Parking Lot challenge."));
+                EditorGUILayout.PropertyField(so.FindProperty("bronze"), new GUIContent("Bronze score"));
+                EditorGUILayout.PropertyField(so.FindProperty("silver"), new GUIContent("Silver score"));
+                EditorGUILayout.PropertyField(so.FindProperty("gold"), new GUIContent("Gold score"));
+                EditorGUILayout.PropertyField(so.FindProperty("maxCrashes"), new GUIContent("Crashes allowed", "Hard crashes before the run fails. 0 = no limit (a crash still loses the chain)."));
+                EditorGUILayout.PropertyField(so.FindProperty("countdown"), new GUIContent("Countdown (s)"));
+                EditorGUILayout.PropertyField(so.FindProperty("fallDistance"), new GUIContent("Reset below (m)", "The car is put back at the start when it falls this far below it."));
+                EditorGUILayout.PropertyField(so.FindProperty("flippedSeconds"), new GUIContent("Reset when flipped (s)"));
+                so.ApplyModifiedProperties();
+                using (new EditorGUILayout.HorizontalScope())
+                {
+                    if (GUILayout.Button("Select")) Select(drift.gameObject);
+                    if (GUILayout.Button("Delete Drift Event")) { Undo.DestroyObjectImmediate(drift.gameObject); Dirty(scene); GUIUtility.ExitGUI(); }
+                }
+            }
+
             // ---- quick start
             EditorGUILayout.Space();
-            using (new EditorGUI.DisabledScope(track != null))
+            using (new EditorGUI.DisabledScope(track != null || drift != null))
                 if (GUILayout.Button(new GUIContent("Demo Circuit (flat ground + 4 gates)", "A 2-lap test circuit on a 400 m flat pad at the Scene view centre, to try the race in the game before building your own.")))
                     Select(DemoCircuit(Ground(Pivot())));
 
@@ -145,7 +188,7 @@ namespace Blackwood.ModSdk.Editor
             EditorGUILayout.Space();
             var issues = new List<Issue>();
             ModValidator.CheckRace(scene.GetRootGameObjects(), scene.path, SdkInfo.Load(), issues);
-            if (issues.Count == 0 && (track != null || start != null)) EditorGUILayout.HelpBox("Track looks fine.", MessageType.Info);
+            if (issues.Count == 0 && (track != null || start != null || drift != null)) EditorGUILayout.HelpBox(drift != null ? "Drift event looks fine." : "Track looks fine.", MessageType.Info);
             foreach (var i in issues)
                 EditorGUILayout.HelpBox(i.message, i.severity == Severity.Error ? MessageType.Error : i.severity == Severity.Warning ? MessageType.Warning : MessageType.Info);
 
@@ -167,6 +210,46 @@ namespace Blackwood.ModSdk.Editor
 
         public static Component FindTrack(Scene scene) => Find(scene, TrackType);
         public static Component FindStart(Scene scene) => Find(scene, StartType);
+        public static Component FindDrift(Scene scene) => DriftType != null ? Find(scene, DriftType) : null;
+
+        /// <summary>A drift event next to the Car Start (data only: it can sit anywhere).</summary>
+        public static Component CreateDrift(Scene scene)
+        {
+            var go = new GameObject("Drift Event");
+            SceneManager.MoveGameObjectToScene(go, scene);
+            var start = FindStart(scene);
+            go.transform.position = start != null ? start.transform.position + Vector3.up * 2f : Ground(Pivot());
+            Undo.RegisterCreatedObjectUndo(go, "Create Drift Event");
+            var c = Undo.AddComponent(go, DriftType);
+            Dirty(scene);
+            return c;
+        }
+
+        /// <summary>
+        /// The drift event's key, exactly as the game computes it (BW_DriftRun.EventKey): the length (0.1 s), crashes
+        /// allowed and the car, FNV-1a 64. Names the event's Steam leaderboard; changing one of them makes a new board
+        /// (the medal targets don't).
+        /// </summary>
+        public static string DriftKey(Component drift, Component start)
+        {
+            if (drift == null) return null;
+            var so = new SerializedObject(drift);
+            string car = start != null ? new SerializedObject(start).FindProperty("carId").stringValue : "";
+            string s = Mathf.RoundToInt(so.FindProperty("duration").floatValue * 10f) + "|" + so.FindProperty("maxCrashes").intValue + "|" + (car ?? "");
+            ulong h = 14695981039346656037UL;
+            foreach (char ch in s) { h ^= ch; h *= 1099511628211UL; }
+            return h.ToString("x16");
+        }
+
+        /// <summary>The key of the first drift event in a scene (opened additively when it isn't), null without one.</summary>
+        public static string DriftKeyOfScene(string scenePath)
+        {
+            var already = SceneManager.GetSceneByPath(scenePath);
+            bool open = already.IsValid() && already.isLoaded;
+            var scene = open ? already : EditorSceneManager.OpenScene(scenePath, OpenSceneMode.Additive);
+            try { return DriftKey(FindDrift(scene), FindStart(scene)); }
+            finally { if (!open) EditorSceneManager.CloseScene(scene, true); }
+        }
 
         static Component Find(Scene scene, Type t)
         {

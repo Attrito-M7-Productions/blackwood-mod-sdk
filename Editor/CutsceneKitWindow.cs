@@ -145,7 +145,7 @@ namespace Blackwood.ModSdk.Editor
                     : "The cutscene object is moved onto the car where it stops (its forward = the car's forward), so frame the shots around the cutscene object here, which stands on the finish line. The results come when it ends.", MessageType.None);
                 EditorGUILayout.PropertyField(so.FindProperty("endOnPlayerCamera"), new GUIContent("End On The Car Camera"));
             }
-            if (!racing) EditorGUILayout.PropertyField(so.FindProperty("intro"), new GUIContent("Plays Before A Wave"));
+            if (!racing) StartPopup();
             if (spec.intro && !racing)
             {
                 EditorGUILayout.PropertyField(so.FindProperty("wave"), new GUIContent("Before Wave", "1 = the mission intro. Any other: plays when the wave before it is cleared."));
@@ -154,6 +154,7 @@ namespace Blackwood.ModSdk.Editor
                     EditorGUILayout.HelpBox("Later in the mission the player stays where they are when the wave before is cleared, unless the cutscene gives them an animation (then they're moved to the cutscene's spot). Frame shots that don't need the player, or pick a player animation below.", MessageType.None);
             }
             EditorGUILayout.PropertyField(so.FindProperty("skippable"));
+            if (spec.handMade) { HandMade(racing); goto Bottom; }
             if (!racing) EditorGUILayout.PropertyField(so.FindProperty("handOver"), new GUIContent("Camera Hand-over"));
             if (spec.handOver && !racing)
             {
@@ -309,12 +310,13 @@ namespace Blackwood.ModSdk.Editor
                 EditorGUILayout.PropertyField(so.FindProperty("titleHeight"));
                 EditorGUILayout.PropertyField(so.FindProperty("subtitles"), true);
             }
+            Bottom:
             so.ApplyModifiedProperties();
 
             EditorGUILayout.Space(6);
             using (new EditorGUILayout.HorizontalScope())
             {
-                if (GUILayout.Button("Build", GUILayout.Height(28)))
+                if (GUILayout.Button(spec.handMade ? new GUIContent("Set Up And Wire", "Adds the tracks the game needs if they're missing, sets the cutscene up and wires it into the mission. Your tracks and clips are left as they are.") : new GUIContent("Build"), GUILayout.Height(28)))
                 {
                     var r = CutsceneKit.Build(current, spec);
                     lastLog = r.notes.Concat(r.errors.Select(x => "ERROR " + x)).Prepend($"Built: {r.shots} shots, {r.enemies} enemies, {r.duration:0.0} s.").ToList();
@@ -324,13 +326,158 @@ namespace Blackwood.ModSdk.Editor
                 if (GUILayout.Button("Open Timeline", GUILayout.Height(28)))
                 {
                     Selection.activeGameObject = current.gameObject;
-                    EditorApplication.ExecuteMenuItem("Window/Sequencing/Timeline");
+                    // an open Timeline window doesn't always follow the selection (it kept showing the last cutscene): point it here
+                    var tw = UnityEditor.Timeline.TimelineEditor.GetOrCreateWindow();
+                    if (current.TryGetComponent<PlayableDirector>(out var tpd)) tw.SetTimeline(tpd);
+                    tw.Show();
+                    tw.Focus();
+                }
+            }
+            if (!spec.handMade && GUILayout.Button(new GUIContent("Make It By Hand In The Timeline", "From now on you edit this cutscene in the Timeline window, like the game's own missions. What the kit built so far stays as your starting point; Build only sets it up and wires it, and never changes its tracks again."), GUILayout.Height(22)))
+            {
+                if (EditorUtility.DisplayDialog("Make it by hand", $"Edit '{current.name}' by hand in the Timeline window from now on?\n\nThe tracks, cameras and clips the kit built stay as they are, as your starting point. The kit stops rebuilding them: shots, player steps, enemy marks, title and subtitles above are no longer used.", "Make It By Hand", "Cancel"))
+                {
+                    CutsceneKit.MakeHandMade(current, spec);
+                    so.Update();
+                    lastLog = new List<string> { "Made by hand now. Open the Timeline and edit it there; use Add Camera and Add Action at the playhead, and Set Up And Wire after changing the enemies or when it plays." };
+                    GUIUtility.ExitGUI();
+                }
+            }
+            using (new EditorGUI.DisabledScope(!CutsceneStandIns.Available || EditorApplication.isPlaying))   // they're scene objects: not while playing
+            {
+                bool showing = CutsceneStandIns.IsShowing(current);
+                bool want = GUILayout.Toggle(showing, new GUIContent("Preview With Stand-ins",
+                    "White stand-ins of the player and the enemies, so you can press Play or scrub in the Timeline window and see " +
+                    "them move with your shots. Editor only: they're saved with the scene but never put into the mod; the game uses the real ones."), "Button", GUILayout.Height(24));
+                if (want != showing)
+                {
+                    if (want)
+                    {
+                        int n = CutsceneStandIns.Show(current);
+                        if (n == 0) lastLog = new List<string> { "No player or enemy tracks to put stand-ins on yet. Add a player step or enemies and press Build." };
+                    }
+                    else CutsceneStandIns.Hide(current);
+                }
+            }
+            using (new EditorGUI.DisabledScope(EditorApplication.isPlaying))
+            {
+                bool showing = CutscenePreviewCamera.IsShowing(current);
+                bool want = GUILayout.Toggle(showing, new GUIContent("Preview Through The Cameras",
+                    "Adds a preview camera on the cutscene's camera track, so the Game view shows your shots while you scrub or " +
+                    "press Play in the Timeline window. Editor only: it isn't put into the mod; the game uses its own camera."), "Button", GUILayout.Height(24));
+                if (want != showing)
+                {
+                    if (want)
+                    {
+                        var why = CutscenePreviewCamera.Show(current);
+                        if (why != null) lastLog = new List<string> { why };
+                        else CutscenePreviewCamera.FocusGameView();
+                    }
+                    else CutscenePreviewCamera.Hide(current);
                 }
             }
             if (GUILayout.Button(new GUIContent("Build Mod And Install Into Game", "Saves the scene, builds the whole mod and copies it into the game's Mods folder, like the Mod Manager's button."), GUILayout.Height(24)))
                 InstallMod(scene);
             foreach (var l in lastLog) EditorGUILayout.HelpBox(l, l.StartsWith("ERROR") ? MessageType.Error : Warns(l) ? MessageType.Warning : MessageType.Info);
             EditorGUILayout.EndScrollView();
+        }
+
+        static readonly GUIContent[] StartLabels =
+        {
+            new GUIContent("Before A Wave", "When that wave's stage starts (wave 1 = the mission intro); the wave starts when it ends."),
+            new GUIContent("When The Last Wave Is Cleared", "The mission's outro: the mission ends when it's over."),
+            new GUIContent("When The Player Enters An Area", "Once, when the player walks into the Trigger Area box under the cutscene."),
+            new GUIContent("Nothing (I Call It Myself)", "Nothing in the mission plays it: call its Play Cinematic Sequence from your own event."),
+        };
+
+        void StartPopup()
+        {
+            int cur = (int)spec.StartsWhen;
+            int n = EditorGUILayout.Popup(new GUIContent("Plays", "What starts this cutscene in the mission."), cur, StartLabels);
+            if (n == cur) return;
+            so.ApplyModifiedProperties();
+            Undo.RecordObject(spec, "Cutscene start");
+            spec.StartsWhen = (CutsceneSpec.Start)n;
+            EditorUtility.SetDirty(spec);
+            so.Update();
+        }
+
+        int actionPick, actionEnemy = 1;
+
+        // made by hand: the creator works in the Timeline window; here only who's in it, and quick adds at the playhead
+        void HandMade(bool racing)
+        {
+            EditorGUILayout.HelpBox("Made by hand in the Timeline window, like the game's own missions. Drag animation clips onto AttackerTrack (the player) and _GetXEnemy tracks (the enemies, in the order below): the game's are in Packages > Blackwood Mod SDK > Animations, or bring your own humanoid ones. Record camera moves on each camera's Move track. Set Up And Wire never changes your tracks.", MessageType.Info);
+
+            if (!racing)
+            {
+                showEnemies = EditorGUILayout.Foldout(showEnemies, $"Enemies ({spec.enemies.Count})", true, EditorStyles.foldoutHeader);
+                if (showEnemies)
+                {
+                    bool fromWave = spec.intro && spec.enemiesFromWave1;
+                    if (fromWave) EditorGUILayout.HelpBox($"Wave {spec.BeforeWave}'s enemies, in order: enemy 1 plays on _GetXEnemy0, enemy 2 on _GetXEnemy1 and so on. They fight as the wave when the cutscene ends.", MessageType.None);
+                    var enemies = so.FindProperty("enemies");
+                    for (int i = 0; i < spec.enemies.Count; i++)
+                    {
+                        var e = spec.enemies[i];
+                        using (new EditorGUILayout.HorizontalScope())
+                        {
+                            GUILayout.Label($"Enemy {i + 1} (_GetXEnemy{i})", GUILayout.Width(150));
+                            if (fromWave) GUILayout.Label(e.enemy != null ? e.enemy.name : "(no type)");
+                            else EditorGUILayout.PropertyField(enemies.GetArrayElementAtIndex(i).FindPropertyRelative("enemy"), GUIContent.none);
+                            if (!fromWave && GUILayout.Button("x", GUILayout.Width(22))) { so.ApplyModifiedProperties(); Undo.RecordObject(spec, "Remove enemy"); spec.enemies.RemoveAt(i); so.Update(); break; }
+                        }
+                    }
+                    if (!fromWave && GUILayout.Button("Add Enemy"))
+                    {
+                        so.ApplyModifiedProperties();
+                        Undo.RecordObject(spec, "Add enemy");
+                        spec.enemies.Add(new CutsceneSpec.Enemy());
+                        EditorUtility.SetDirty(spec);
+                        so.Update();
+                    }
+                    if (spec.intro) EditorGUILayout.PropertyField(so.FindProperty("enemiesFromWave1"), new GUIContent("Enemies From The Wave"));
+                    if (!fromWave && spec.enemies.Count > 0 && !spec.AfterLastWave)
+                        EditorGUILayout.HelpBox("These enemies need an encounter to go to when the cutscene ends: add a Cinematic To Encounter Trigger to the cutscene and call its Initiate Encounter from On Completion (or play it before a wave, with Enemies From The Wave).", MessageType.Warning);
+                }
+            }
+
+            EditorGUILayout.Space(4);
+            EditorGUILayout.LabelField("At The Playhead", EditorStyles.boldLabel);
+            bool open = UnityEditor.Timeline.TimelineEditor.inspectedDirector == current.GetComponent<PlayableDirector>();
+            double at = CutsceneKit.Playhead(current);
+            EditorGUILayout.LabelField("Playhead", open ? at.ToString("0.00") + " s" : "(open this cutscene in the Timeline window)");
+            if (GUILayout.Button(new GUIContent("Add Camera From Scene View", "A camera where the Scene view looks, as a 3 s shot at the playhead on cameraTrack, with its own Move track: select it, press record in the Timeline and move it to key a camera move.")))
+            {
+                var cam = CutsceneKit.AddCamera(current, at);
+                if (cam != null) lastLog = new List<string> { $"Added {cam.name} at {at:0.00} s. Drag its shot's ends to change how long it's on screen; record its Move track to animate it." };
+            }
+            using (new EditorGUILayout.HorizontalScope())
+            {
+                actionPick = EditorGUILayout.Popup(actionPick, CutsceneKit.Actions.Select(a => a.label).ToArray());
+                var act = CutsceneKit.Actions[Mathf.Clamp(actionPick, 0, CutsceneKit.Actions.Length - 1)];
+                if (act.PerEnemy) { GUILayout.Label("Enemy", GUILayout.Width(42)); actionEnemy = Mathf.Clamp(EditorGUILayout.IntField(actionEnemy, GUILayout.Width(30)), 1, 32); }
+                if (GUILayout.Button(new GUIContent("Add Action", "Puts it on the Actions track at the playhead: the game does it at that moment (as the game's missions do with signals)."), GUILayout.Width(80)))
+                {
+                    var err = CutsceneKit.AddAction(current, act, actionEnemy, at);
+                    lastLog = new List<string> { err != null ? "ERROR " + err : $"Added '{CutsceneKit.ActionName(act, actionEnemy)}' at {at:0.00} s." };
+                    if (err == null && act.PerEnemy && actionEnemy > spec.enemies.Count) lastLog.Add($"There's no enemy {actionEnemy} in the list: the game skips it.");
+                }
+            }
+
+            EditorGUILayout.Space(4);
+            if (GUILayout.Button(new GUIContent("Back To The Kit's Plan", "The kit builds the timeline from its plan again. Your hand-made tracks are replaced on the next Build.")))
+            {
+                if (EditorUtility.DisplayDialog("Back to the kit's plan", $"Let the kit build '{current.name}' from its plan again?\n\nThe next Build REPLACES the timeline: every track, clip, key and camera you made by hand is lost.", "Back To The Plan", "Cancel"))
+                {
+                    so.ApplyModifiedProperties();
+                    Undo.RecordObject(spec, "Back to the plan");
+                    spec.handMade = false;
+                    EditorUtility.SetDirty(spec);
+                    so.Update();
+                    GUIUtility.ExitGUI();
+                }
+            }
         }
 
         static bool Warns(string note) =>

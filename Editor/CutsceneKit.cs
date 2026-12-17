@@ -35,7 +35,7 @@ namespace Blackwood.ModSdk.Editor
     /// (CinematicToEncounterTrigger, as the game's levels do), so they walk in during the cutscene and then fight. The Wave
     /// Kit calls <see cref="RebuildIntros"/> after it regenerates the waves.
     /// </summary>
-    public static class CutsceneKit
+    public static partial class CutsceneKit
     {
         public const string WindowMenu = "Blackwood Mod SDK/Cutscene Kit";
         public const string AnimFolder = "Packages/com.blkwd.modsdk/Animations";
@@ -224,6 +224,13 @@ namespace Blackwood.ModSdk.Editor
                 }
             }
 
+            // ---- made by hand in the Timeline: set up and wired, its tracks left alone
+            if (spec.handMade) return BuildHandMade(cd, spec, pd, tl, waveNo, mission, wave1Go, wave1, racing, r, log);
+
+            // the stand-ins sit on tracks about to be remade: off now, back on the new tracks at the end
+            bool standIns = CutsceneStandIns.IsShowing(cd);
+            if (standIns) CutsceneStandIns.Hide(cd);
+
             // ---- clear what the last build made
             foreach (var t in tl.GetRootTracks().ToList()) tl.DeleteTrack(t);
             foreach (var sub in AssetDatabase.LoadAllAssetsAtPath(AssetDatabase.GetAssetPath(tl)).Where(a => a is AnimationClip).ToList())
@@ -409,6 +416,17 @@ namespace Blackwood.ModSdk.Editor
             // ---- title card
             if (!string.IsNullOrEmpty(spec.title)) Title(go, tl, pd, spec);
 
+            var res = Finish(cd, spec, pd, tl, props, poolType, total, waveNo, mission, wave1Go, wave1, racing, r, log);
+            if (standIns) CutsceneStandIns.Show(cd);
+            if (CutscenePreviewCamera.IsShowing(cd)) CutscenePreviewCamera.Show(cd);   // the camera track was remade
+            return res;
+        }
+
+        // the game component's settings and the wiring into the mission or race: the same for a kit-built and a hand-made cutscene
+        static Result Finish(Component cd, CutsceneSpec spec, PlayableDirector pd, TimelineAsset tl, List<UnityEngine.Object> props, int poolType, float total,
+                             int waveNo, Component mission, GameObject wave1Go, Component wave1, bool racing, Result r, List<string> log)
+        {
+            var go = cd.gameObject;
             // ---- the game component
             int n = props.Count;
             int pt = poolType;
@@ -442,6 +460,9 @@ namespace Blackwood.ModSdk.Editor
             }
             // ---- into the race track's intro or finish slot (and out of it when it's no longer a race cutscene)
             WireRace(cd, racing ? spec.race : CutsceneSpec.RaceMoment.None, r);
+            // ---- after the last wave, or when the player walks into its area
+            WireOutro(cd, spec.AfterLastWave, r);
+            WireArea(cd, spec.OnArea, r);
 
             pd.playableAsset = tl;
             pd.RebuildGraph();
@@ -465,7 +486,7 @@ namespace Blackwood.ModSdk.Editor
             foreach (var cd in InScene(scene))
             {
                 var spec = SpecOf(cd);
-                if (spec == null || !spec.intro) continue;
+                if (spec == null || !(spec.intro || spec.outro)) continue;
                 var r = Build(cd, spec);
                 log.Add($"{cd.name}: rebuilt for the new waves" + (r.errors.Count > 0 ? " (" + string.Join(" ", r.errors) + ")" : ""));
             }
@@ -1326,6 +1347,12 @@ namespace Blackwood.ModSdk.Editor
 
         // ------------------------------------------------------------------ checks (validator)
 
+        static bool OnlyInEditor(Transform t)
+        {
+            for (; t != null; t = t.parent) if (t.CompareTag("EditorOnly")) return true;
+            return false;
+        }
+
         public static IEnumerable<(string code, string message, UnityEngine.Object ctx)> Check(Scene scene)
         {
             var mission = FindMission(scene);
@@ -1350,6 +1377,31 @@ namespace Blackwood.ModSdk.Editor
                     if (cam.Priority.Value >= 0)
                         yield return ("CUTSCENE_CAMERA_PRIORITY", $"Camera '{cam.name}' in cutscene '{cd.name}' has priority {cam.Priority.Value}: it can take over the game camera outside the cutscene. Set it to -1.", cam);
                 var spec = SpecOf(cd);
+                // a model the creator put on the player or an enemy track to animate against (like the game's missions do)
+                // ships in the mod unless it's EditorOnly: it would stand in the level as a statue
+                foreach (var t in tracks)
+                {
+                    if (!(t is AnimationTrack) || !(t.name == "AttackerTrack" || t.name.StartsWith("_GetXEnemy") || t.name.StartsWith("_GetYEnemy"))) continue;
+                    if (pd.GetGenericBinding(t) is Component b && b != null && !OnlyInEditor(b.transform))
+                        yield return ("CUTSCENE_PREVIEW_MODEL", $"Cutscene '{cd.name}': '{b.name}' is on its {t.name} track but isn't tagged EditorOnly, so it goes into the mod and stands in the level. Tag it EditorOnly (the game puts the real {(t.name == "AttackerTrack" ? "player" : "enemy")} on the track), or use Preview With Stand-ins.", cd);
+                }
+                foreach (var m in NotHumanoid(cd, tl)) yield return ("CUTSCENE_ANIM_NOT_HUMANOID", m, cd);
+                var camTrack = tracks.FirstOrDefault(t => t is CinemachineTrack && t.name == "cameraTrack");
+                if (camTrack != null && pd.GetGenericBinding(camTrack) is Component cb && cb != null && !OnlyInEditor(cb.transform))
+                    yield return ("CUTSCENE_PREVIEW_CAMERA", $"Cutscene '{cd.name}': the camera '{cb.name}' is on its cameraTrack but isn't tagged EditorOnly, so it goes into the mod and renders in the level. Tag it EditorOnly (the game puts its own camera on the track), or use Preview Through The Cameras.", cd);
+                if (spec != null && spec.AfterLastWave)
+                {
+                    int count = mission != null ? StageCount(mission) : 0;
+                    var lastGo = count > 0 ? WaveAt(mission, count - 1) : null;
+                    var done = lastGo != null ? WaveKit.GetEvent(lastGo.GetComponent(T("bw_Encounter_Coordinator")), "onCompletion") : null;
+                    bool wired = false;
+                    if (done != null)
+                        for (int i = 0; i < done.GetPersistentEventCount(); i++)
+                            if (ReferenceEquals(done.GetPersistentTarget(i), cd) && done.GetPersistentMethodName(i) == "PlayCinematicSequence") wired = true;
+                    if (!wired) yield return ("CUTSCENE_OUTRO", $"Cutscene '{cd.name}' should play after the last wave, but the last wave doesn't play it (the waves were regenerated, or the last wave is endless). Press Build in the Cutscene Kit.", cd);
+                }
+                if (spec != null && spec.OnArea && cd.transform.Find(AreaName) == null)
+                    yield return ("CUTSCENE_AREA", $"Cutscene '{cd.name}' should play when the player walks in, but it has no Trigger Area. Press Build in the Cutscene Kit.", cd);
                 if (spec != null && spec.race != CutsceneSpec.RaceMoment.None)
                 {
                     var track = FindRaceTrack(scene);
@@ -1376,7 +1428,7 @@ namespace Blackwood.ModSdk.Editor
                     if (bind > 0 && cd.GetComponent(T("CinematicToEncounterTrigger") ?? typeof(Transform)) == null)
                         yield return ("CUTSCENE_ENEMIES_STUCK", $"Cutscene '{cd.name}' spawns enemies but doesn't hand them to wave {w}: they'd stand frozen after it. Press Build in the Cutscene Kit.", cd);
                 }
-                else if (bind > 0)
+                else if (bind > 0 && !(spec != null && spec.AfterLastWave))
                 {
                     var trigType = T("CinematicToEncounterTrigger");
                     var trig = trigType != null ? cd.GetComponent(trigType) : null;

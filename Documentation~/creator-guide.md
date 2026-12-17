@@ -11,7 +11,9 @@ mod running in the game. Everything after that is for when you need it. You can 
 ## What you can make
 
 * **Wave missions**: a level where enemies come in waves, with the game's enemies, weapons, cover and parkour.
-* **Time trials**: a race track for the game's car. Players race the clock and the ghost of their best run.
+* **Time trials**: a race track for the game's car. Players race the clock and a ghost: their own best run, or a
+  player from the track's Steam leaderboard.
+* **Drift events**: an area for the game's car. Players score points with drifts and tricks before the clock runs out.
 * **Maps**: a level the player can walk around in.
 * **Content**: prefabs and data other mods can use (no level of its own).
 
@@ -269,7 +271,7 @@ rename the definition and give it a new **Mod Id**.
 ### A time trial, step by step
 
 A time trial is a level with a road and a **Race Kit** track on it. The game brings the car, the countdown, the
-timing, resets, the results screen, best times and the ghost of the player's best run; you build the track.
+timing, resets, the results screen, best times, the leaderboard and a ghost to race; you build the track.
 
 1. **Make the level**: the road and everything around it, with colliders (the car drives on colliders). Put road and
    level geometry on the **Level** layer. Leave room: the car is about 2 x 5 m and fast.
@@ -286,9 +288,17 @@ timing, resets, the results screen, best times and the ghost of the player's bes
      gate it went through, so there has to be road under every gate.
 6. **Laps**: 1 for a point-to-point (sprint) track. For a circuit (2 or more), leave the finish line just in front of
    the car: the first pass at the start doesn't count, every lap ends when the car comes back through it.
-7. Set **Reset below** and **Reset when flipped** if your track needs it (falling off, or a car on its roof, puts the
+7. Pick the **Ghost to race**:
+   * **Your Best**: the player's own best run (the default).
+   * **Player Ahead**: the player one place above them on the track's Steam leaderboard. While they have no time yet,
+     it's the number 1. A new best moves them up, so the next race is against the next player.
+   * **Top Player**: the leaderboard's number 1.
+
+   Leaderboard ghosts need Steam and a mod from the Workshop (leaderboards are off for a mod copied into the Mods
+   folder). Otherwise, or when that player's ghost can't be loaded, the player races their own best.
+8. Set **Reset below** and **Reset when flipped** if your track needs it (falling off, or a car on its roof, puts the
    car back on its last gate).
-8. **Validate and build** in the **Mod Manager**. The mod's category becomes **Time Trials** by itself.
+9. **Validate and build** in the **Mod Manager**. The mod's category becomes **Time Trials** by itself.
 
 In the game the checkpoints are invisible: a marker shows the player the next one and how far it is. Add your own
 cones, arches or signs to make the route clear. The player's best time and ghost are kept per track: moving or
@@ -296,6 +306,32 @@ resizing a gate, or changing the laps, starts a fresh best.
 
 **Want to try it first?** **Demo Circuit** in the Race Kit makes a flat 400 m pad with a 2-lap circuit at the Scene
 view centre. Build it and race it in the game.
+
+### A drift event, step by step
+
+A drift event is a timed score attack in the game's car, using the scoring of the game's own Parking Lot challenge.
+Drifts, burnouts, high speed, 180 spins and J-turns score points. Points build into a chain with a multiplier, and the
+chain is added to the score a moment after the player stops scoring. A hard crash loses the chain. Doing the same
+thing in the same spot over and over is worth less and less, so players have to use the whole area. The game brings
+the car, the countdown, the scoring, resets, the results screen, best scores and the leaderboard; you build the area.
+
+1. **Make the level**: somewhere with room to slide a car: a car park, an empty lot, a wide road or an industrial
+   yard. Give it colliders and put it on the **Level** layer. Walls, pillars and parked cars make it interesting, but
+   hitting them hard counts as a crash.
+2. Open **Blackwood Mod SDK > Race Kit**.
+3. **Place Car Start** where the event begins and pick the **Car**.
+4. **Create Drift Event** (under **Drift event**). Set:
+   * **Length**: how long the event lasts, in seconds. The game's own challenge is 180 (3 minutes).
+   * **Bronze**, **Silver** and **Gold score**: the points for each medal, lowest first.
+   * **Crashes allowed**: hard crashes before the run fails. 0 means crashes never end the run.
+   * **Reset below** and **Reset when flipped**: when the car is put back at the start.
+5. **Validate and build** in the **Mod Manager**. The mod's category becomes **Drift Events** by itself.
+
+A mod is either a time trial or a drift event, not both. The player's best score and the leaderboard are kept per
+event: changing the length, the crashes allowed or the car starts a fresh one (the medal targets don't).
+
+**Picking the medal targets:** play your event a few times. A good run of yours is about silver; gold should take
+real practice.
 
 ### A cutscene, step by step
 
@@ -306,6 +342,19 @@ A cutscene usually plays **before a wave**:
 * The **intro** plays when the mission starts, before wave 1.
 * Others play when the wave before theirs is cleared, like reinforcements arriving before wave 4.
 * Its enemies **are** that wave. When the cutscene ends they don't vanish: they start fighting from where they stand.
+
+**Plays** in the kit sets what starts it:
+* **Before A Wave**: as above.
+* **When The Last Wave Is Cleared**: the mission's outro. The mission ends when it's over. (Not with an endless last
+  wave: that wave never ends.)
+* **When The Player Enters An Area**: once, when the player walks into the **Trigger Area** box under the cutscene.
+  Move and size the box in the Scene view.
+* **Nothing (I Call It Myself)**: call the cutscene's **Play Cinematic Sequence** from your own event.
+
+There are two ways to make one:
+* **With the kit's plan** (steps 1 to 7 below): you set shots, marks and animations in the kit and it builds the
+  Timeline for you.
+* **By hand in the Timeline window**, like the game's own missions: see "Make a cutscene by hand" after step 7.
 
 Open **Blackwood Mod SDK > Cutscene Kit**. Keep it open next to the Scene view the whole time.
 
@@ -390,6 +439,13 @@ Open **Title and subtitles**: a big title, a smaller line **Under The Title**, a
    again.
 3. Press **Open Timeline** and drag the white line to preview it in the Scene view. (Change things in the kit, not in
    the Timeline: Build remakes the timeline from the kit's plan.)
+4. Turn on **Preview With Stand-ins** to see the player and the enemies while you scrub or press Play in the Timeline
+   window. They're white copies of the game's characters. They're saved with the scene but tagged EditorOnly, so
+   they're never put into your mod: the game uses the real player and enemies. They stay on after Build. Turn the
+   button off to remove them.
+5. Turn on **Preview Through The Cameras** to see the cutscene the way the player will, through its own cameras.
+   It opens the **Game** tab: scrub or press Play in the Timeline window and watch it there. It adds a preview
+   camera, tagged EditorOnly like the stand-ins, so it's never put into your mod. Turn the button off to remove it.
 
 #### 7. See it in the game
 
@@ -397,6 +453,42 @@ Open **Title and subtitles**: a big title, a smaller line **Under The Title**, a
 1. Close the game.
 2. Press **Build Mod And Install Into Game** in the kit (it saves the scene, builds the mod and installs it).
 3. Start the game and play the mod.
+
+### Make a cutscene by hand
+
+This is how the game's own missions make theirs: you work in Unity's Timeline window, and the kit only sets the
+cutscene up and hooks it into the mission.
+
+1. Make the cutscene with **New** (or take one the kit built) and press **Make It By Hand In The Timeline**. What the
+   kit built so far stays as your starting point. From now on **Build** is called **Set Up And Wire**: it adds the
+   tracks the game needs if they're missing, sets the cutscene up and hooks it into the mission. It never changes
+   your tracks, clips or keys.
+2. Pick what starts it under **Plays**. List its **Enemies** (their types; before a wave they're that wave's). Press
+   **Set Up And Wire**.
+3. Turn on **Preview With Stand-ins** and **Preview Through The Cameras**, and press **Open Timeline**. Watch the
+   **Game** tab to see it through your cameras.
+4. Work in the Timeline window. The game knows these tracks by name, so keep their names:
+   * **cameraTrack**: the shots. Frame the Scene view and press **Add Camera From Scene View** in the kit: it puts a
+     camera on screen at the playhead for 3 s. Drag the shot's ends to change that. To move a camera, select it,
+     press the red record button on its **Move** track and move it at different times.
+   * **AttackerTrack**: the player. Drag animation clips onto it: the game's are in
+     `Packages/com.blkwd.modsdk/Animations`, or bring your own (a Mixamo download is fine: set its model's **Rig >
+     Animation Type** to **Humanoid** first, or nothing moves). Set where each clip plays in the clip's
+     Inspector (Clip Transform Offsets). These are in the cutscene's space: the game puts the player under the
+     cutscene while it plays.
+   * **_GetXEnemy0**, **_GetXEnemy1** and so on: the enemies, in the order of the kit's Enemies list. Their clip
+     positions are in world space.
+   * **Subtitles**: the game's subtitle line. Add a clip and type its text in the Inspector.
+   * **Actions**: moments where the game does something. Put the playhead there, pick an action in the kit (an enemy
+     shoots or dies, the player takes cover, hides the guns, the game's sound fades) and press **Add Action**.
+   * Anything else Timeline has works too: audio, switching objects on and off, animating props.
+5. Press **Set Up And Wire** again after you change the enemies or what starts it, and before you install. (It sets
+   the skip point from the Timeline's length.)
+
+Your own models on the player or enemy tracks: tag them **EditorOnly**, or they'd be put into the mod and stand in
+the level. The validator warns about it.
+
+**Back To The Kit's Plan** lets the kit build it again: the next Build replaces everything you made by hand.
 
 #### More
 
@@ -580,6 +672,11 @@ at that message.
 | `CUTSCENE_CAMERA_PRIORITY` | Warning | A cutscene camera's priority isn't -1, so it can take over the game camera outside the cutscene. |
 | `CUTSCENE_INTRO` | Warning | A before-wave cutscene isn't played by its wave. Press **Build** in the Cutscene Kit. If the mission has fewer waves now, set **Before Wave** to one it has (the message says how many), then Build. |
 | `CUTSCENE_DELETED` | Error | A cutscene was deleted from the Hierarchy and its wave has nothing to start it. Open the Cutscene Kit: it puts the wave's start back. Use the kit's **Delete** next time. |
+| `CUTSCENE_OUTRO` | Warning | A cutscene set to play when the last wave is cleared isn't played by it (the waves were regenerated, or the last wave is endless). Press **Build** (or **Set Up And Wire**). |
+| `CUTSCENE_AREA` | Warning | A cutscene set to play when the player walks in has no Trigger Area. Press **Build** (or **Set Up And Wire**). |
+| `CUTSCENE_PREVIEW_MODEL` | Warning | A model on a cutscene's player or enemy track isn't tagged EditorOnly: it goes into the mod and stands in the level. Tag it EditorOnly, or use **Preview With Stand-ins**. |
+| `CUTSCENE_ANIM_NOT_HUMANOID` | Warning | An animation on the player's or an enemy's track isn't humanoid, so nobody moves during it. Unity imports models as Generic: select the model, set **Rig > Animation Type** to **Humanoid**, press **Apply**, and put the clip on the track again. |
+| `CUTSCENE_PREVIEW_CAMERA` | Warning | A camera on a cutscene's camera track isn't tagged EditorOnly: it goes into the mod and renders in the level. Tag it EditorOnly, or use **Preview Through The Cameras**. |
 | `CUTSCENE_RACE` | Warning | A race intro or finish cutscene isn't the one the race track plays, or there's no track. Press **Build**. |
 
 ### Rules
@@ -618,8 +715,19 @@ at that message.
 | `RACE_FINISH_FAR`, `RACE_FINISH_BEHIND` | Warning | On a circuit the finish line should be just in front of the Car Start. |
 | `RACE_CHECKPOINT_UNUSED` | Warning | Gates that aren't in the track's list do nothing. |
 | `RACE_MULTI_START`, `RACE_MULTI_TRACK` | Warning | More than one: the game uses the first. |
-| `RACE_FREE_DRIVE` | Info | A Car Start without a track: the player just drives around. |
+| `RACE_FREE_DRIVE` | Info | A Car Start without a track or drift event: the player just drives around. |
 | `CORE_IN_MOD` (car parts) | Error | Mods can't carry the game's car parts (CarEntities and the like). The Car Start brings the car. |
+
+### Drift events
+
+| Code | | What to do |
+|---|---|---|
+| `DRIFT_NO_START` | Error | There's a drift event but no Car Start. Place one in the **Race Kit**. |
+| `DRIFT_DURATION` | Error / Warning | The event is shorter than 10 seconds, or very long. Set its **Length**. |
+| `DRIFT_MEDALS` | Error / Warning | The medal targets must go up from bronze to gold; a bronze of 0 gives every run a medal. |
+| `DRIFT_CRASHES` | Error | Crashes allowed can't be negative. 0 means no limit. |
+| `DRIFT_AND_TRACK` | Warning | The scene has a time trial track too. The track wins: delete one of them. |
+| `DRIFT_MULTI` | Warning | More than one drift event: the game uses the first. |
 
 ### Cover
 

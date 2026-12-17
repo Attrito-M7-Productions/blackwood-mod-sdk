@@ -1,6 +1,6 @@
 # Blackwood Mod SDK
 
-A Unity package for making mods for Blackwood: wave missions, time trials, maps and content, with cutscenes, and
+A Unity package for making mods for Blackwood: wave missions, time trials, drift events, maps and content, with cutscenes, and
 publishing them to the Steam Workshop.
 
 **Start here:** the [Creator Guide](Documentation~/creator-guide.md). In Unity, **Blackwood Mod SDK > Creator Guide**

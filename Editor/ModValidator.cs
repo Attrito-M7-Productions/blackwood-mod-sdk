@@ -244,6 +244,9 @@ namespace Blackwood.ModSdk.Editor
             var tracks = roots.SelectMany(r => r.GetComponentsInChildren(trackT, true)).ToList();
             var starts = roots.SelectMany(r => r.GetComponentsInChildren(startT, true)).ToList();
             var allGates = roots.SelectMany(r => r.GetComponentsInChildren(gateT, true)).ToList();
+            var driftT = RaceKit.DriftType;
+            var drifts = driftT != null ? roots.SelectMany(r => r.GetComponentsInChildren(driftT, true)).ToList() : new List<Component>();
+            CheckDrift(drifts, tracks.Count > 0, starts.Count > 0, Add);
             if (tracks.Count == 0 && starts.Count == 0)
             {
                 if (allGates.Count > 0)
@@ -255,8 +258,8 @@ namespace Blackwood.ModSdk.Editor
             if (tracks.Count > 1) Add(Severity.Warning, "RACE_MULTI_TRACK", $"{tracks.Count} tracks: the game uses the first ('{tracks[0].name}'). Remove the others.");
             if (tracks.Count > 0 && starts.Count == 0)
                 Add(Severity.Error, "RACE_NO_START", "There's a track but no Car Start: the race needs the car. Place one in the Race Kit.");
-            if (starts.Count > 0 && tracks.Count == 0)
-                Add(Severity.Info, "RACE_FREE_DRIVE", "Car Start without a track: the player just drives around, no timing.");
+            if (starts.Count > 0 && tracks.Count == 0 && drifts.Count == 0)
+                Add(Severity.Info, "RACE_FREE_DRIVE", "Car Start without a track or drift event: the player just drives around, no timing.");
 
             Component start = starts.Count > 0 ? starts[0] : null;
             if (start != null)
@@ -320,6 +323,25 @@ namespace Blackwood.ModSdk.Editor
                         Add(Severity.Warning, "RACE_FINISH_BEHIND", "On a circuit the finish line should be in front of the Car Start, not behind it.");
                 }
             }
+        }
+
+        /// <summary>Drift event checks (Race Kit): one event, a car to drive, a sensible length and medal targets in order.</summary>
+        static void CheckDrift(List<Component> drifts, bool hasTrack, bool hasStart, Action<Severity, string, string> Add)
+        {
+            if (drifts.Count == 0) return;
+            if (drifts.Count > 1) Add(Severity.Warning, "DRIFT_MULTI", $"{drifts.Count} drift events: the game uses the first ('{drifts[0].name}'). Remove the others.");
+            if (hasTrack) Add(Severity.Warning, "DRIFT_AND_TRACK", "The scene has a time trial track and a drift event: the track wins and the drift event does nothing. Keep one of them.");
+            if (!hasStart) Add(Severity.Error, "DRIFT_NO_START", "There's a drift event but no Car Start: the event needs the car. Place one in the Race Kit.");
+
+            var so = new SerializedObject(drifts[0]);
+            float duration = so.FindProperty("duration").floatValue;
+            if (duration < 10f) Add(Severity.Error, "DRIFT_DURATION", $"The drift event lasts {duration:0.#} s: give it at least 10 seconds.");
+            else if (duration > 1800f) Add(Severity.Warning, "DRIFT_DURATION", $"The drift event lasts {duration / 60f:0} minutes, which is very long.");
+            int bronze = so.FindProperty("bronze").intValue, silver = so.FindProperty("silver").intValue, gold = so.FindProperty("gold").intValue;
+            if (bronze <= 0) Add(Severity.Warning, "DRIFT_MEDALS", "The bronze target is 0: every run that doesn't crash out gets a medal.");
+            if (!(bronze <= silver && silver <= gold))
+                Add(Severity.Error, "DRIFT_MEDALS", $"Medal targets must go up: bronze {bronze:N0} <= silver {silver:N0} <= gold {gold:N0}.");
+            if (so.FindProperty("maxCrashes").intValue < 0) Add(Severity.Error, "DRIFT_CRASHES", "Crashes allowed can't be negative (0 = no limit).");
         }
 
         /// <summary>The mod's rules (Mod Rules window): weapons and melee items this game has, in the right slots.</summary>

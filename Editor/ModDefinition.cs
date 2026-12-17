@@ -26,7 +26,7 @@ namespace Blackwood.ModSdk.Editor
         [TextArea(3, 12)] public string description = "";
 
         [Tooltip("Where the game lists the mod on its Workshop Contents screen. Auto: Wave Kit = Wave Based Missions, " +
-                 "a Race Kit track = Time Trials, a mission = Custom Missions, a level without one = Maps, no level = Others.")]
+                 "a Race Kit track = Time Trials, a Race Kit drift event = Drift Events, a mission = Custom Missions, a level without one = Maps, no level = Others.")]
         public ModCategory category = ModCategory.Auto;
 
         [Tooltip("Card image in the game (and the Workshop preview): a PNG or JPG file, 16:9, e.g. 1110x624. " +
@@ -66,11 +66,11 @@ namespace Blackwood.ModSdk.Editor
         [HideInInspector] public ModRules rules = new ModRules();
 
         // new values at the end only: the definition stores the number
-        public enum ModCategory { Auto, CustomMission, WaveBasedMission, Map, Other, TimeTrial }
+        public enum ModCategory { Auto, CustomMission, WaveBasedMission, Map, Other, TimeTrial, DriftEvent }
 
-        /// <summary>mod.json's category ("missions", "waves", "timetrials", "maps", "others"); usesMission = the level has a
-        /// mission coordinator, usesTrack = it has a Race Kit track.</summary>
-        public string CategoryId(bool usesMission, bool usesTrack = false)
+        /// <summary>mod.json's category ("missions", "waves", "timetrials", "drift", "maps", "others"); usesMission = the level
+        /// has a mission coordinator, usesTrack = it has a Race Kit track, usesDrift = a Race Kit drift event.</summary>
+        public string CategoryId(bool usesMission, bool usesTrack = false, bool usesDrift = false)
         {
             switch (category)
             {
@@ -79,9 +79,11 @@ namespace Blackwood.ModSdk.Editor
                 case ModCategory.Map: return "maps";
                 case ModCategory.Other: return "others";
                 case ModCategory.TimeTrial: return "timetrials";
+                case ModCategory.DriftEvent: return "drift";
             }
             if (entryScene == null) return "others";
             if (usesTrack) return "timetrials";
+            if (usesDrift) return "drift";
             if (waveKit != null && waveKit.waves != null && waveKit.waves.Count > 0) return "waves";
             return usesMission ? "missions" : "maps";
         }

@@ -40,7 +40,7 @@ namespace Blackwood.ModSdk.Editor
         public string entryScene;
         /// <summary>Game settings the mod changes for its run (loadout, difficulty).</summary>
         public ModRules rules = new ModRules();
-        public string raceKey;      // time trials: the track layout's key, names its Steam leaderboard (same as the game's)
+        public string raceKey;      // time trials: the track layout's key; drift events: the event's key. Names the Steam leaderboard (same as the game's)
         public List<Dependency> dependencies = new List<Dependency>();
         public List<BundleEntry> bundles = new List<BundleEntry>();
 
@@ -104,6 +104,8 @@ namespace Blackwood.ModSdk.Editor
             if (assets.Length > 0) { builds.Add(new AssetBundleBuild { assetBundleName = def.modId + ".assets", assetNames = assets }); kinds[def.modId + ".assets"] = "assets"; }
             if (builds.Count == 0) { result.error = "Nothing to build."; return result; }
 
+            RestCutscenes(scenes);
+
             var outDir = Path.Combine(outputRoot, def.modId).Replace('\\', '/');
             // the folder only ever holds our own build output: clear files, not unknown directories
             if (Directory.Exists(outDir)) foreach (var f in Directory.GetFiles(outDir)) File.Delete(f);
@@ -145,10 +147,13 @@ namespace Blackwood.ModSdk.Editor
                 if (!File.Exists(path)) continue;
                 manifest.bundles.Add(new ModManifest.BundleEntry { file = kv.Key, kind = kv.Value, size = new FileInfo(path).Length, sha256 = Sha256(path) });
             }
-            manifest.category = def.CategoryId(manifest.uses.Contains("BW_MissionCoordinator"), manifest.uses.Contains("BW_RaceTrack"));
+            bool track = manifest.uses.Contains("BW_RaceTrack"), drift = !track && manifest.uses.Contains("BW_DriftEvent");
+            manifest.category = def.CategoryId(manifest.uses.Contains("BW_MissionCoordinator"), track, drift);
             manifest.preview = CopyPreview(def, outDir);
-            if (manifest.uses.Contains("BW_RaceTrack") && def.entryScene != null)
+            if (track && def.entryScene != null)
                 manifest.raceKey = RaceKit.TrackKeyOfScene(AssetDatabase.GetAssetPath(def.entryScene));
+            else if (drift && def.entryScene != null)
+                manifest.raceKey = RaceKit.DriftKeyOfScene(AssetDatabase.GetAssetPath(def.entryScene));
             File.WriteAllText(Path.Combine(outDir, "mod.json"), JsonUtility.ToJson(manifest, true));
 
             var zip = Path.Combine(outputRoot, $"{def.modId}-{def.version}.zip").Replace('\\', '/');
@@ -216,6 +221,28 @@ namespace Blackwood.ModSdk.Editor
                 finally { if (!open) UnityEditor.SceneManagement.EditorSceneManager.CloseScene(scene, true); }
             }
             return uses.OrderBy(u => u, StringComparer.Ordinal).ToList();
+        }
+
+        // scenes are packed as saved: a cutscene saved mid-preview keeps its black fade on and covers the game's screen.
+        // Put the kit's fade, title and hand-over back to rest and save the scenes that needed it.
+        static void RestCutscenes(string[] scenes)
+        {
+            foreach (var sp in scenes)
+            {
+                var already = UnityEngine.SceneManagement.SceneManager.GetSceneByPath(sp);
+                bool open = already.IsValid() && already.isLoaded;
+                UnityEngine.SceneManagement.Scene scene = default;
+                try
+                {
+                    scene = open ? already : UnityEditor.SceneManagement.EditorSceneManager.OpenScene(sp, UnityEditor.SceneManagement.OpenSceneMode.Additive);
+                    var fixedOnes = CutsceneKit.RestAll(scene);
+                    if (fixedOnes.Count == 0) continue;
+                    UnityEditor.SceneManagement.EditorSceneManager.SaveScene(scene);
+                    Debug.Log($"[Mod SDK] {Path.GetFileNameWithoutExtension(sp)}: turned off the fade or title left on by a preview in {string.Join(", ", fixedOnes)} (it would cover the screen in the game), and saved the scene.");
+                }
+                catch (Exception e) { Debug.LogWarning($"[Mod SDK] Couldn't check the cutscenes in {sp}: {e.Message}"); }
+                finally { if (!open && scene.IsValid()) UnityEditor.SceneManagement.EditorSceneManager.CloseScene(scene, true); }
+            }
         }
 
         /// <summary>Copies a built mod into the game's mods folder (set in the Mod Manager).</summary>
