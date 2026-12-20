@@ -6,6 +6,9 @@ This guide takes you from an empty Unity project to your own mod in Blackwood, a
 mod running in the game. Everything after that is for when you need it. You can open this guide again at any time from
 **Blackwood Mod SDK > Creator Guide** (the menu at the top of Unity), or the **Guide** button in the Mod Manager.
 
+**With screenshots:** the [wiki](https://github.com/Attrito-M7-Productions/blackwood-mod-sdk/wiki) has the same steps,
+page by page, with pictures of every window.
+
 ---
 
 ## What you can make
@@ -90,7 +93,8 @@ Run **Blackwood Mod SDK > Import Example Mod (Wave Arena)**. The example's level
 | `Cover Volumes` | Where the player can take cover and vault or climb, made by the Cover Kit. |
 | `Borders` | Invisible walls that keep the player in the map. |
 | `Lighting` | The game's sun and moon, a stage look and the baked light. |
-| `Sounds`, `Steam Audio` | Background sound, and the data for the game's echoes. |
+| `Sounds` | Empty: a place for your own sounds. |
+| `Steam Audio` | The data for the game's echoes and reverb. |
 | `Game Props` | The game's breakable props, an explosive, a throwable and a wall takedown. |
 
 ![The example's level in the Scene view: cover blocks, the takedown wall and the game props shown as their real models inside their size outlines](images/scene-view.png)
@@ -362,7 +366,7 @@ Open **Blackwood Mod SDK > Cutscene Kit**. Keep it open next to the Scene view t
 
 1. Press **New**. A new object named **Intro Cutscene** appears in the Hierarchy. (The first cutscene is always the
    intro. To rename it, right-click it in the Hierarchy and choose **Rename**.)
-2. **Plays Before A Wave** is ticked and **Before Wave** is 1. For a cutscene before a later wave, set that wave's
+2. **Plays** is **Before A Wave** and **Before Wave** is 1. For a cutscene before a later wave, set that wave's
    number.
 
 To get rid of a cutscene, select it and press **Delete** in the kit. Don't delete it in the Hierarchy: the kit's

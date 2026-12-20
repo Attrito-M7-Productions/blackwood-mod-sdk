@@ -6,6 +6,9 @@ publishing them to the Steam Workshop.
 **Start here:** the [Creator Guide](Documentation~/creator-guide.md). In Unity, **Blackwood Mod SDK > Creator Guide**
 opens it. Its first two sections take about an hour and end with the example mod running in the game.
 
+**With screenshots:** the [wiki](https://github.com/Attrito-M7-Productions/blackwood-mod-sdk/wiki) has the same steps,
+page by page, with pictures of every window.
+
 ## Install
 
 You need **Unity 6000.5.3f1** (exactly that version) and Blackwood on Steam.
@@ -23,7 +26,7 @@ You need **Unity 6000.5.3f1** (exactly that version) and Blackwood on Steam.
 * **Blackwood Mod SDK** menu: New Mod, Mod Manager (validate, build, install, publish), Wave Kit, Cutscene Kit, Race
   Kit, Game Prefabs, Lighting, Sound, NavMesh, Mod Rules.
 * **GameObject > Blackwood Mod SDK** menu: Player Start, spawn points, border walls, cover, lights, sounds, pickups.
-* [CHANGELOG.md](CHANGELOG.md): what changed in each version.
+* [Releases](https://github.com/Attrito-M7-Productions/blackwood-mod-sdk/releases): what changed in each version, with the download.
 * [mod-format.md](Documentation~/mod-format.md): the file format the game reads.
 
 ## License
