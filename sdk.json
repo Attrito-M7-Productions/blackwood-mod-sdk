@@ -1,9 +1,9 @@
 {
-  "sdkVersion": "0.22.6",
+  "sdkVersion": "0.22.7",
   "gameVersion": "0.1.0",
   "unityVersion": "6000.5.3f1",
-  "stubSha256": "1357d321c7cc21e9d1ac15bcffdfa708807df5a215662703b6cf4e67bc191b2c",
-  "builtUtc": "2026-12-20T10:47:15Z",
+  "stubSha256": "b02a5fc1d1750f95c5b63447a4aea2e49e82f620028c53f67bdf043b1f40927a",
+  "builtUtc": "2026-12-21T07:18:25Z",
   "enemyPoolTypes": [
     "Default Enemy"
   ],

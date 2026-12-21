@@ -756,6 +756,15 @@ namespace Blackwood.ModSdk.Editor
                     $"{bakedLights} baked/mixed light(s) but the lighting isn't baked" + (unlit > 0 ? $" ({unlit} static renderer(s) have no lightmap)" : "") + ": baked lights give no light in the game and mixed ones " +
                     "lose their baked shadows. Blackwood Mod SDK > Lighting > Bake Lighting.", path));
 
+            // realtime probes render each face with its own camera and HDRP gives every one its own sky copy: up to
+            // 128 MB each at High. A dozen of them ran 16 GB PCs out of memory, so the game drops the sky to low for the run.
+            int realtimeProbes = all.OfType<UnityEngine.Rendering.HighDefinition.HDProbe>().Count(pr => pr.mode == UnityEngine.Rendering.HighDefinition.ProbeSettings.Mode.Realtime);
+            if (realtimeProbes > 0)
+                issues.Add(new Issue(Severity.Warning, "REALTIME_REFLECTION_PROBE",
+                    $"{realtimeProbes} realtime reflection probe(s): each one costs several sky renders of video memory (gigabytes at High " +
+                    "post-processing), so the game lowers sky reflections while your mod runs. Set their Type to Baked and run " +
+                    "Blackwood Mod SDK > Lighting > Bake Lighting.", path));
+
             // one sun per level, like the game's: imported environments often bring their own, which doubles the
             // daylight (or turns a night level into day) and the game's exposure washes everything out.
             // The rig's Sun counts even at night strength (4.5 lux); its Moon (0.5 lux) and dim fill lights don't.
